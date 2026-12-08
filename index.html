@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>NamaMidiMap</title>
+<style>
+:root{--bg:#15181d;--sf:#1e232a;--ln:#2d343d;--tx:#e9ecef;--dim:#8d96a1;--ac:#6cc4a1}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--tx);font:15px system-ui,sans-serif}
+body{padding:10px 12px calc(14px + env(safe-area-inset-bottom));max-width:860px;margin:0 auto}
+h1{font-size:17px;margin:2px 0 8px}
+h2{font-size:13px;color:var(--dim);margin:16px 0 6px;font-weight:600}
+button{font:inherit;color:var(--tx);background:var(--sf);border:1px solid var(--ln);border-radius:10px;padding:8px 12px}
+button.pri{background:var(--ac);color:#08261c;border:0;font-weight:700}
+button.on{background:var(--ac);color:#08261c;border:0;font-weight:700}
+button:disabled{opacity:.45}
+input,select{font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--ln);border-radius:8px;padding:7px}
+input[type=number]{width:64px}
+input[type=range]{flex:1;padding:0}
+textarea{width:100%;height:110px;font:12px monospace;color:var(--tx);background:var(--bg);border:1px solid var(--ln);border-radius:8px;padding:8px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.st{font-size:12px;color:var(--dim)}
+.st b{color:var(--tx)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#555;margin-right:4px}
+.dot.ok{background:var(--ac)}
+.log{font:12px monospace;color:var(--dim);background:var(--sf);border:1px solid var(--ln);border-radius:8px;padding:7px 9px;min-height:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card{background:var(--sf);border:1px solid var(--ln);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.card .r1,.card .r2{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.card .r2{margin-top:8px}
+.nn{color:var(--ac);font-size:12px;min-width:30px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{display:flex;gap:2px;align-items:center;background:var(--sf);border:1px solid var(--ln);border-radius:18px;padding:3px 4px 3px 12px}
+.chip button{border:0;background:none;padding:4px 6px}
+.chip .x{color:var(--dim)}
+.kbd{position:relative;height:132px;background:#0c0e11;border:1px solid var(--ln);border-radius:10px;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+.wk{position:absolute;top:0;bottom:0;background:#e8e8e6;border-right:1px solid #999;border-radius:0 0 5px 5px}
+.wk:active,.wk.hit{background:#bfe3d4}
+.bk{position:absolute;top:0;height:58%;background:#17181c;border:1px solid #000;border-radius:0 0 4px 4px;z-index:2}
+.bk:active,.bk.hit{background:#3d7a63}
+small{color:var(--dim)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<h1>NamaMidiMap <small>（なまみま・PWA試作版）</small></h1>
+<div class="bar">
+  <button class="pri" id="bAudio">音声を開始</button>
+  <button id="bMidi">MIDI機器を接続</button>
+  <button id="bWake">スリープ防止：OFF</button>
+</div>
+<div class="st" style="margin-top:8px">
+  <span class="dot" id="dAudio"></span>音声 <b id="sAudio">未開始</b>　
+  <span class="dot" id="dMidi"></span>MIDI <b id="sMidi">未接続</b>　
+  遅延目安 <b id="sLat">-</b>
+</div>
+<div class="log" id="log" style="margin-top:8px">まだ入力がありません</div>
+
+<h2>セット（ワンタップ切替）</h2>
+<div class="chips" id="sets"></div>
+<div class="bar" style="margin-top:8px">
+  <input id="setName" placeholder="セット名" style="flex:1;min-width:120px">
+  <button id="bSaveSet">現在の設定を保存</button>
+  <button id="bExport">JSON書き出し</button>
+  <button id="bImport">JSON読み込み</button>
+</div>
+<div id="ioBox" hidden>
+  <textarea id="ioText" placeholder="ここにJSONを貼り付けて「読み込みを実行」、または書き出し結果がここに出ます"></textarea>
+  <div class="bar" style="margin-top:6px">
+    <button id="bImportRun">読み込みを実行</button>
+    <button id="bDownload">ファイルで保存</button>
+    <button id="bIoClose">閉じる</button>
+  </div>
+</div>
+
+<h2>全体設定</h2>
+<div class="card">
+  <div class="r1"><span>音量</span><input type="range" id="vol" min="0" max="100" value="80"><b id="volV">80</b></div>
+  <div class="r2"><span>基準ピッチ</span><span>A =</span><input type="number" id="a4" min="415" max="466" step="0.5" value="440"><span>Hz</span><small id="a4c"></small><button id="bA440">440に戻す</button></div>
+  <div class="r2"><span>ピッチ微調整</span><input type="range" id="cent" min="-100" max="100" value="0"><b><span id="centV">0</span> セント</b><button id="bCent0">0に戻す</button></div>
+</div>
+
+<h2>マッピング（上から順に優先。範囲が重なったら上のものが鳴ります）</h2>
+<div id="maps"></div>
+<button id="bAddMap">＋ マッピングを追加</button>
+
+<h2>テスト鍵盤（タップでも鳴ります。マッピングを通ります）</h2>
+<div class="kbd" id="kbd"></div>
+<div class="st" style="margin-top:6px">C3〜C5。MIDIキーボードが無くても音の経路確認ができます。</div>
+
+<script>
+const $=s=>document.querySelector(s);
+const NN=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+const nName=n=>NN[n%12]+(Math.floor(n/12)-1);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const TIMBRES={piano:'ピアノ風',organ:'オルガン',bell:'ベル',bass:'ベース',pad:'パッド'};
+
+/* ---------- 状態 ---------- */
+let cfg=JSON.parse(localStorage.getItem('midimap_cfg')||'null')||null;
+if(!cfg||!Array.isArray(cfg.maps))cfg={cent:0,vol:80,a4:440,maps:[{on:true,timbre:'piano',lo:0,hi:127,tr:0}]};
+if(!cfg.a4)cfg.a4=440;
+let sets=JSON.parse(localStorage.getItem('midimap_sets')||'{}');
+const saveCfg=()=>localStorage.setItem('midimap_cfg',JSON.stringify(cfg));
+const saveSets=()=>localStorage.setItem('midimap_sets',JSON.stringify(sets));
+
+/* ---------- 音声 ---------- */
+let AC=null,master=null;
+const freq=(n,cent)=>(cfg.a4||440)*Math.pow(2,(n-69)/12)*Math.pow(2,(cent||0)/1200);
+async function startAudio(){
+  if(AC){await AC.resume();return}
+  AC=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});
+  const comp=AC.createDynamicsCompressor();
+  master=AC.createGain();master.gain.value=cfg.vol/100;
+  master.connect(comp);comp.connect(AC.destination);
+  await AC.resume();
+  $('#dAudio').classList.add('ok');$('#sAudio').textContent='動作中（'+AC.sampleRate+'Hz）';
+  const bl=AC.baseLatency||0,ol=AC.outputLatency||0;
+  $('#sLat').textContent='基本 '+Math.round(bl*1000)+'ms'+(ol?' ＋ 出力 '+Math.round(ol*1000)+'ms':'');
+  $('#bAudio').textContent='音声：動作中';
+  if(wakeOn)acquireWake();
+}
+$('#bAudio').onclick=()=>startAudio().catch(e=>log('音声エラー: '+e.message));
+
+/* 音色ごとの発音。voices は (入力ノート@マップ番号) 単位で管理 */
+const voices=new Map();
+function voiceOn(key,outNote,timbre,vel){
+  if(!AC)return;
+  voiceOff(key,true);
+  const t=AC.currentTime,g=AC.createGain(),v=Math.max(.05,vel/127);
+  g.connect(master);
+  const oscs=[];
+  const osc=(type,f,peak)=>{const o=AC.createOscillator();o.type=type;o.frequency.value=f;const og=AC.createGain();og.gain.value=peak;o.connect(og);og.connect(g);oscs.push(o);return o};
+  const F=freq(outNote,cfg.cent);
+  let sus=0,rel=.12;
+  if(timbre=='piano'){osc('triangle',F,1);osc('sine',F*2,.35);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.005);g.gain.exponentialRampToValueAtTime(.0001,t+1.4);sus=-1}
+  else if(timbre=='organ'){osc('sine',F,.7);osc('sine',F*2,.3);osc('sine',F*3,.14);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v*.8,t+.012);sus=1;rel=.09}
+  else if(timbre=='bell'){osc('sine',F,1);osc('sine',F*3.01,.3);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+2.6);sus=-1}
+  else if(timbre=='bass'){const o=osc('sawtooth',F,.9);const fl=AC.createBiquadFilter();fl.type='lowpass';fl.frequency.value=650;
+    oscs[0].disconnect();const og=AC.createGain();og.gain.value=.9;oscs[0].connect(fl);fl.connect(og);og.connect(g);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.008);g.gain.linearRampToValueAtTime(v*.55,t+.25);sus=1;rel=.08}
+  else{const o1=osc('triangle',F,.5),o2=osc('triangle',F,.5);o2.detune.value=7;o1.detune.value=-7;
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v*.8,t+.3);sus=1;rel=.4}
+  oscs.forEach(o=>o.start(t));
+  voices.set(key,{oscs,g,sus,rel});
+}
+function voiceOff(key,now){
+  const vc=voices.get(key);if(!vc)return;voices.delete(key);
+  if(!AC)return;
+  const t=AC.currentTime;
+  try{
+    if(now){vc.g.gain.cancelScheduledValues(t);vc.g.gain.setTargetAtTime(0,t,.015);vc.oscs.forEach(o=>o.stop(t+.08))}
+    else{vc.g.gain.cancelScheduledValues(t);vc.g.gain.setTargetAtTime(0,t,vc.rel/3);vc.oscs.forEach(o=>o.stop(t+vc.rel+.15))}
+  }catch(e){}
+}
+
+/* ---------- マッピング解決と発音経路 ---------- */
+function resolve(note){
+  for(let i=0;i<cfg.maps.length;i++){const m=cfg.maps[i];
+    if(m.on&&note>=m.lo&&note<=m.hi)return{i,out:Math.min(127,Math.max(0,note+m.tr)),timbre:m.timbre}}
+  return null}
+function noteOn(note,vel,src){
+  const r=resolve(note);
+  log(src+' ノートON '+nName(note)+'('+note+') vel'+vel+(r?' → '+TIMBRES[r.timbre]+' '+nName(r.out)+'('+r.out+')':' → 対応なし'));
+  if(r){voiceOn(note+'@'+r.i,r.out,r.timbre,vel);kbdHit(note,true)}
+}
+function noteOff(note,src){
+  for(let i=0;i<cfg.maps.length;i++)voiceOff(note+'@'+i);
+  kbdHit(note,false);
+}
+function log(msg){$('#log').textContent=msg}
+
+/* ---------- MIDI ---------- */
+let midiAccess=null;
+async function connectMidi(){
+  if(!navigator.requestMIDIAccess){log('このブラウザは Web MIDI に未対応です');return}
+  try{
+    midiAccess=await navigator.requestMIDIAccess({sysex:false});
+    const attach=()=>{let n=0;
+      midiAccess.inputs.forEach(inp=>{n++;inp.onmidimessage=onMidi});
+      $('#dMidi').classList.toggle('ok',n>0);
+      $('#sMidi').textContent=n?('接続済み（入力 '+n+' 台）'):'機器が見つかりません';
+      if(n)log('MIDI入力 '+n+' 台に接続しました')};
+    midiAccess.onstatechange=attach;attach();
+  }catch(e){log('MIDI接続エラー: '+e.message)}
+}
+function onMidi(e){
+  const st=e.data[0],d1=e.data[1],d2=e.data[2],cmd=st&0xf0;
+  if(cmd==0x90&&d2>0)noteOn(d1,d2,'MIDI');
+  else if(cmd==0x80||(cmd==0x90&&d2==0))noteOff(d1,'MIDI');
+}
+$('#bMidi').onclick=connectMidi;
+
+/* ---------- Wake Lock（NamaHam のコントローラ方式を踏襲：意思と実状態を分けて管理） ---------- */
+let wake=null,wakeOn=!!cfg.wake;
+const wakeSupported=typeof navigator!=='undefined'&&!!navigator.wakeLock;
+function paintWake(){
+  const b=$('#bWake');
+  if(!wakeSupported){b.textContent='スリープ防止：未対応';b.disabled=true;b.classList.remove('on');return}
+  if(wake){b.textContent='スリープ防止：ON';b.classList.add('on')}
+  else if(wakeOn){b.textContent='スリープ防止：再取得待ち';b.classList.remove('on')}
+  else{b.textContent='スリープ防止：OFF';b.classList.remove('on')}
+}
+async function acquireWake(){
+  if(!wakeSupported||!wakeOn||wake)return;
+  try{
+    wake=await navigator.wakeLock.request('screen');
+    wake.addEventListener('release',()=>{wake=null;paintWake()});
+  }catch(e){wake=null;log('スリープ防止はこの環境で許可されませんでした（アプリ内ブラウザや省電力設定では使えないことがあります）')}
+  paintWake();
+}
+async function setWake(on){
+  wakeOn=on;cfg.wake=on;saveCfg();
+  if(!on&&wake){try{await wake.release()}catch(e){}wake=null}
+  if(on)await acquireWake();
+  paintWake();
+}
+function syncWakeFromCfg(){wakeOn=!!cfg.wake;
+  if(!wakeOn&&wake){wake.release().catch(()=>{});wake=null}
+  if(wakeOn)acquireWake();paintWake()}
+$('#bWake').onclick=()=>setWake(!wakeOn);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible')acquireWake()});
+paintWake();
+
+/* ---------- マッピングUI ---------- */
+function renderMaps(){
+  const w=$('#maps');w.innerHTML='';
+  cfg.maps.forEach((m,i)=>{
+    const d=document.createElement('div');d.className='card';
+    d.innerHTML=
+    '<div class="r1">'+
+      '<label><input type="checkbox" data-f="on" '+(m.on?'checked':'')+' style="width:auto"> 有効</label>'+
+      '<select data-f="timbre">'+Object.entries(TIMBRES).map(([k,v])=>'<option value="'+k+'" '+(m.timbre==k?'selected':'')+'>'+v+'</option>').join('')+'</select>'+
+      '<span style="flex:1"></span>'+
+      '<button data-a="up">↑</button><button data-a="dn">↓</button><button data-a="del">削除</button>'+
+    '</div>'+
+    '<div class="r2">'+
+      '<span>入力</span><input type="number" data-f="lo" min="0" max="127" value="'+m.lo+'"><span class="nn">'+nName(m.lo)+'</span>'+
+      '<span>〜</span><input type="number" data-f="hi" min="0" max="127" value="'+m.hi+'"><span class="nn">'+nName(m.hi)+'</span>'+
+      '<span>移調</span><button data-a="trm">−</button><b style="min-width:38px;text-align:center">'+(m.tr>0?'+':'')+m.tr+'</b><button data-a="trp">＋</button>'+
+      '<small>出力：'+nName(Math.min(127,Math.max(0,m.lo+m.tr)))+' 〜 '+nName(Math.min(127,Math.max(0,m.hi+m.tr)))+'</small>'+
+    '</div>';
+    d.onchange=e=>{const f=e.target.dataset.f;if(!f)return;
+      if(f=='on')m.on=e.target.checked;else if(f=='timbre')m.timbre=e.target.value;
+      else{m[f]=Math.min(127,Math.max(0,+e.target.value||0));if(m.lo>m.hi&&f=='lo')m.hi=m.lo;if(m.hi<m.lo&&f=='hi')m.lo=m.hi}
+      saveCfg();renderMaps()};
+    d.onclick=e=>{const a=e.target.dataset.a;if(!a)return;
+      if(a=='del')cfg.maps.splice(i,1);
+      else if(a=='trm')m.tr=Math.max(-48,m.tr-1);
+      else if(a=='trp')m.tr=Math.min(48,m.tr+1);
+      else if(a=='up'&&i>0){const t=cfg.maps[i-1];cfg.maps[i-1]=cfg.maps[i];cfg.maps[i]=t}
+      else if(a=='dn'&&i<cfg.maps.length-1){const t=cfg.maps[i+1];cfg.maps[i+1]=cfg.maps[i];cfg.maps[i]=t}
+      else return;
+      saveCfg();renderMaps()};
+    w.append(d);
+  });
+}
+$('#bAddMap').onclick=()=>{cfg.maps.push({on:true,timbre:'organ',lo:60,hi:72,tr:0});saveCfg();renderMaps()};
+
+/* ---------- 全体設定UI ---------- */
+function syncGlobalUI(){$('#vol').value=cfg.vol;$('#volV').textContent=cfg.vol;$('#cent').value=cfg.cent;$('#centV').textContent=cfg.cent;
+ $('#a4').value=cfg.a4||440;const _c=1200*Math.log2((cfg.a4||440)/440);$('#a4c').textContent='440Hz比 '+(_c>0?'+':'')+_c.toFixed(1)+' セント';
+ if(master)master.gain.value=cfg.vol/100}
+$('#a4').onchange=e=>{let v=parseFloat(e.target.value);if(!(v>=415&&v<=466))v=440;cfg.a4=v;saveCfg();syncGlobalUI();log('基準ピッチを A='+v+'Hz にしました')};
+$('#bA440').onclick=()=>{cfg.a4=440;saveCfg();syncGlobalUI()};
+$('#vol').oninput=e=>{cfg.vol=+e.target.value;$('#volV').textContent=cfg.vol;if(master)master.gain.value=cfg.vol/100;saveCfg()};
+$('#cent').oninput=e=>{cfg.cent=+e.target.value;$('#centV').textContent=cfg.cent;saveCfg()};
+$('#bCent0').onclick=()=>{cfg.cent=0;$('#cent').value=0;$('#centV').textContent='0';saveCfg()};
+
+/* ---------- セット ---------- */
+function renderSets(){
+  const w=$('#sets');w.innerHTML='';
+  const names=Object.keys(sets);
+  if(!names.length)w.innerHTML='<small>まだセットがありません</small>';
+  names.forEach(nm=>{
+    const c=document.createElement('span');c.className='chip';
+    c.innerHTML='<button data-a="load">'+esc(nm)+'</button><button class="x" data-a="del">✕</button>';
+    c.onclick=e=>{const a=e.target.dataset.a;
+      if(a=='load'){cfg=JSON.parse(JSON.stringify(sets[nm]));if(!cfg.a4)cfg.a4=440;saveCfg();syncGlobalUI();renderMaps();syncWakeFromCfg();log('セット「'+nm+'」に切り替えました')}
+      else if(a=='del'){delete sets[nm];saveSets();renderSets()}};
+    w.append(c);
+  });
+}
+$('#bSaveSet').onclick=()=>{const nm=$('#setName').value.trim();if(!nm){log('セット名を入力してください');return}
+  sets[nm]=JSON.parse(JSON.stringify(cfg));saveSets();renderSets();log('セット「'+nm+'」を保存しました')};
+$('#bExport').onclick=()=>{$('#ioBox').hidden=false;$('#ioText').value=JSON.stringify({app:'MidiMapProto',version:1,cent:cfg.cent,vol:cfg.vol,a4:cfg.a4||440,maps:cfg.maps},null,1);log('現在の設定を書き出しました')};
+$('#bImport').onclick=()=>{$('#ioBox').hidden=false;$('#ioText').focus()};
+$('#bIoClose').onclick=()=>{$('#ioBox').hidden=true};
+$('#bDownload').onclick=()=>{const t=$('#ioText').value;if(!t)return;
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'application/json'}));a.download='midimap-config.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)};
+$('#bImportRun').onclick=()=>{try{const j=JSON.parse($('#ioText').value);
+    if(!Array.isArray(j.maps))throw new Error('maps がありません');
+    cfg={cent:+j.cent||0,vol:80,a4:+j.a4||440,maps:j.maps.map(m=>({on:m.on!==false,timbre:TIMBRES[m.timbre]?m.timbre:'piano',lo:+m.lo||0,hi:+m.hi||0,tr:+m.tr||0}))};
+    if(+j.vol)cfg.vol=+j.vol;
+    saveCfg();syncGlobalUI();renderMaps();log('JSONを読み込みました')}catch(e){log('読み込みエラー: '+e.message)}};
+
+/* ---------- テスト鍵盤 C3(48)〜C5(72) ---------- */
+const keyEls={};
+function renderKbd(){
+  const kb=$('#kbd'),lo=48,hi=72,whites=[];
+  for(let n=lo;n<=hi;n++)if(!NN[n%12].includes('#'))whites.push(n);
+  const ww=100/whites.length;
+  whites.forEach((n,i)=>{const d=document.createElement('div');d.className='wk';d.style.left=(i*ww)+'%';d.style.width=ww+'%';d.dataset.n=n;kb.append(d);keyEls[n]=d});
+  for(let n=lo;n<=hi;n++){if(!NN[n%12].includes('#'))continue;
+    const wi=whites.filter(w=>w<n).length-1;if(wi<0)continue;
+    const d=document.createElement('div');d.className='bk';d.style.left=((wi+0.68)*ww)+'%';d.style.width=(ww*0.64)+'%';d.dataset.n=n;kb.append(d);keyEls[n]=d}
+  const dn=e=>{const el=e.target.closest('[data-n]');if(!el)return;e.preventDefault();
+    if(!AC)startAudio();noteOn(+el.dataset.n,100,'画面')};
+  const up=e=>{const el=e.target.closest('[data-n]');if(el)noteOff(+el.dataset.n,'画面')};
+  kb.onpointerdown=dn;kb.onpointerup=up;kb.onpointercancel=up;
+}
+function kbdHit(note,on){const el=keyEls[note];if(el)el.classList.toggle('hit',on)}
+
+syncGlobalUI();renderMaps();renderSets();renderKbd();
+log('準備できました。「音声を開始」を押してから、画面の鍵盤かMIDIキーボードでどうぞ');
+</script>
+</body>
+</html>
