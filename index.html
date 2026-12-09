@@ -119,8 +119,7 @@ async function startAudio(){
   $('#bAudio').textContent='音声：動作中';
   if(wakeOn)acquireWake();
 }
-$('#bAudio').onclick=()=>{startAudio().catch(e=>log('音声エラー: '+e.message));connectMidi()};
-document.addEventListener('pointerdown',()=>connectMidi(),{once:true});
+$('#bAudio').onclick=()=>startAudio().catch(e=>log('音声エラー: '+e.message));
 
 /* 音色ごとの発音。voices は (入力ノート@マップ番号) 単位で管理 */
 const voices=new Map();
