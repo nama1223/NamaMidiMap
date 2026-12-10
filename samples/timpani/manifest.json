@@ -1,0 +1,206 @@
+{
+ "version": 1,
+ "source": "VSCO 2 Community Edition (Versilian Studios), CC0 1.0",
+ "hits": {
+  "42": {
+   "lo": 36,
+   "hi": 43,
+   "layers": [
+    {
+     "max": 80,
+     "files": [
+      "hit_Fs2_v1_rr1.ogg",
+      "hit_Fs2_v1_rr2.ogg"
+     ]
+    },
+    {
+     "max": 127,
+     "files": [
+      "hit_Fs2_v3_rr1.ogg",
+      "hit_Fs2_v3_rr2.ogg"
+     ]
+    }
+   ]
+  },
+  "46": {
+   "lo": 44,
+   "hi": 47,
+   "layers": [
+    {
+     "max": 60,
+     "files": [
+      "hit_As2_v1_rr1.ogg",
+      "hit_As2_v1_rr2.ogg"
+     ]
+    },
+    {
+     "max": 110,
+     "files": [
+      "hit_As2_v3_rr1.ogg",
+      "hit_As2_v3_rr2.ogg"
+     ]
+    },
+    {
+     "max": 127,
+     "files": [
+      "hit_As2_v4_rr1.ogg",
+      "hit_As2_v4_rr2.ogg"
+     ]
+    }
+   ]
+  },
+  "49": {
+   "lo": 48,
+   "hi": 50,
+   "layers": [
+    {
+     "max": 60,
+     "files": [
+      "hit_Cs3_v1_rr1.ogg",
+      "hit_Cs3_v1_rr2.ogg"
+     ]
+    },
+    {
+     "max": 110,
+     "files": [
+      "hit_Cs3_v3_rr1.ogg",
+      "hit_Cs3_v3_rr2.ogg"
+     ]
+    },
+    {
+     "max": 127,
+     "files": [
+      "hit_Cs3_v4_rr1.ogg",
+      "hit_Cs3_v4_rr2.ogg"
+     ]
+    }
+   ]
+  },
+  "52": {
+   "lo": 51,
+   "hi": 52,
+   "layers": [
+    {
+     "max": 60,
+     "files": [
+      "hit_E3_v1_rr1.ogg",
+      "hit_E3_v1_rr2.ogg"
+     ]
+    },
+    {
+     "max": 110,
+     "files": [
+      "hit_E3_v3_rr1.ogg",
+      "hit_E3_v3_rr2.ogg"
+     ]
+    },
+    {
+     "max": 127,
+     "files": [
+      "hit_E3_v4_rr1.ogg",
+      "hit_E3_v4_rr2.ogg"
+     ]
+    }
+   ]
+  },
+  "54": {
+   "lo": 53,
+   "hi": 60,
+   "layers": [
+    {
+     "max": 60,
+     "files": [
+      "hit_Fs3_v1_rr1.ogg",
+      "hit_Fs3_v1_rr2.ogg"
+     ]
+    },
+    {
+     "max": 110,
+     "files": [
+      "hit_Fs3_v3_rr1.ogg",
+      "hit_Fs3_v3_rr2.ogg"
+     ]
+    },
+    {
+     "max": 127,
+     "files": [
+      "hit_Fs3_v4_rr1.ogg",
+      "hit_Fs3_v4_rr2.ogg"
+     ]
+    }
+   ]
+  }
+ },
+ "rolls": {
+  "42": {
+   "lo": 36,
+   "hi": 43,
+   "layers": [
+    {
+     "max": 80,
+     "file": "roll_Fs2_v3.ogg"
+    },
+    {
+     "max": 127,
+     "file": "roll_Fs2_v5.ogg"
+    }
+   ]
+  },
+  "46": {
+   "lo": 44,
+   "hi": 47,
+   "layers": [
+    {
+     "max": 80,
+     "file": "roll_As2_v3.ogg"
+    },
+    {
+     "max": 127,
+     "file": "roll_As2_v5.ogg"
+    }
+   ]
+  },
+  "49": {
+   "lo": 48,
+   "hi": 50,
+   "layers": [
+    {
+     "max": 80,
+     "file": "roll_Cs3_v3.ogg"
+    },
+    {
+     "max": 127,
+     "file": "roll_Cs3_v5.ogg"
+    }
+   ]
+  },
+  "52": {
+   "lo": 51,
+   "hi": 52,
+   "layers": [
+    {
+     "max": 80,
+     "file": "roll_E3_v3.ogg"
+    },
+    {
+     "max": 127,
+     "file": "roll_E3_v5.ogg"
+    }
+   ]
+  },
+  "54": {
+   "lo": 53,
+   "hi": 60,
+   "layers": [
+    {
+     "max": 80,
+     "file": "roll_Fs3_v3.ogg"
+    },
+    {
+     "max": 127,
+     "file": "roll_Fs3_v4.ogg"
+    }
+   ]
+  }
+ }
+}
