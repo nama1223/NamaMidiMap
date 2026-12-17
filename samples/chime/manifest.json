@@ -1,0 +1,168 @@
+{
+ "version": 1,
+ "source": "Versilian Community Sample Library (VCSL), CC0 1.0",
+ "hits": {
+  "48": {
+   "lo": 36,
+   "hi": 49,
+   "layers": [
+    {
+     "max": 70,
+     "files": [
+      "chimes_C3_pp_rr2.ogg"
+     ]
+    },
+    {
+     "max": 127,
+     "files": [
+      "chimes_C3_f_rr1.ogg"
+     ]
+    }
+   ]
+  },
+  "50": {
+   "lo": 50,
+   "hi": 51,
+   "layers": [
+    {
+     "max": 70,
+     "files": [
+      "chimes_D3_pp_rr3.ogg"
+     ]
+    },
+    {
+     "max": 127,
+     "files": [
+      "chimes_D3_ff_rr1.ogg"
+     ]
+    }
+   ]
+  },
+  "52": {
+   "lo": 52,
+   "hi": 53,
+   "layers": [
+    {
+     "max": 70,
+     "files": [
+      "chimes_E3_pp_rr1.ogg"
+     ]
+    },
+    {
+     "max": 127,
+     "files": [
+      "chimes_E3_ff_rr2.ogg"
+     ]
+    }
+   ]
+  },
+  "54": {
+   "lo": 54,
+   "hi": 55,
+   "layers": [
+    {
+     "max": 70,
+     "files": [
+      "chimes_Fs3_p_rr1.ogg"
+     ]
+    },
+    {
+     "max": 127,
+     "files": [
+      "chimes_Fs3_fff_rr1.ogg"
+     ]
+    }
+   ]
+  },
+  "56": {
+   "lo": 56,
+   "hi": 57,
+   "layers": [
+    {
+     "max": 70,
+     "files": [
+      "chimes_Gs3_p_rr2.ogg"
+     ]
+    },
+    {
+     "max": 127,
+     "files": [
+      "chimes_Gs3_ff_rr1.ogg"
+     ]
+    }
+   ]
+  },
+  "58": {
+   "lo": 58,
+   "hi": 59,
+   "layers": [
+    {
+     "max": 70,
+     "files": [
+      "chimes_As3_pp_rr1.ogg"
+     ]
+    },
+    {
+     "max": 127,
+     "files": [
+      "chimes_As3_ff_rr1.ogg"
+     ]
+    }
+   ]
+  },
+  "60": {
+   "lo": 60,
+   "hi": 61,
+   "layers": [
+    {
+     "max": 70,
+     "files": [
+      "chimes_C4_p_rr1.ogg"
+     ]
+    },
+    {
+     "max": 127,
+     "files": [
+      "chimes_C4_ff_rr2.ogg"
+     ]
+    }
+   ]
+  },
+  "62": {
+   "lo": 62,
+   "hi": 63,
+   "layers": [
+    {
+     "max": 70,
+     "files": [
+      "chimes_D4_p_rr1.ogg"
+     ]
+    },
+    {
+     "max": 127,
+     "files": [
+      "chimes_D4_ff_rr2.ogg"
+     ]
+    }
+   ]
+  },
+  "64": {
+   "lo": 64,
+   "hi": 84,
+   "layers": [
+    {
+     "max": 70,
+     "files": [
+      "chimes_E4_pp_rr3.ogg"
+     ]
+    },
+    {
+     "max": 127,
+     "files": [
+      "chimes_E4_ff_rr2.ogg"
+     ]
+    }
+   ]
+  }
+ }
+}

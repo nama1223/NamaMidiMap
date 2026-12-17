@@ -188,7 +188,7 @@ const $=s=>document.querySelector(s);
 const NN=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 const nName=n=>NN[n%12]+(Math.floor(n/12)-1);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const TIMBRES={piano:'ピアノ風',organ:'オルガン',bell:'ベル',bass:'ベース',pad:'パッド',timpani:'ティンパニ',timpaniroll:'ティンパニ・ロール'};
+const TIMBRES={piano:'ピアノ風',organ:'オルガン',bell:'ベル',bass:'ベース',pad:'パッド',timpani:'ティンパニ',timpaniroll:'ティンパニ・ロール',chime:'コンサートチャイム'};
 
 /* ---------- 状態 ---------- */
 let cfg=JSON.parse(localStorage.getItem('midimap_cfg')||'null')||null;
@@ -219,31 +219,34 @@ async function startAudio(){
 }
 $('#bAudio').onclick=()=>startAudio().catch(e=>log('音声エラー: '+e.message));
 
-/* ---------- ティンパニ実音源（VSCO 2 Community Edition / CC0） ---------- */
-const SAMP_DIR='samples/timpani/';
-let sampMan=null,sampBufs={},sampLoading=null,sampRR=0;
+/* ---------- 実音源（ティンパニ: VSCO 2 CE / チャイム: VCSL、いずれもCC0） ---------- */
+const SAMP_SETS={timpani:'samples/timpani/',chime:'samples/chime/'};
+let sampMan={},sampBufs={},sampLoading=null,sampRR=0;
 function loadSamples(){
-  if(sampLoading||sampMan)return sampLoading;
+  if(sampLoading)return sampLoading;
   sampLoading=(async()=>{
-    try{
-      const r=await fetch(SAMP_DIR+'manifest.json');if(!r.ok)throw new Error('manifest '+r.status);
-      sampMan=await r.json();
-      const files=new Set();
-      for(const grp of[sampMan.hits,sampMan.rolls])for(const k in grp)for(const L of grp[k].layers)(L.files||[L.file]).forEach(f=>files.add(f));
-      log('ティンパニ音源を読み込み中…（'+files.size+'ファイル）');
-      let n=0;
-      await Promise.all([...files].map(async f=>{
-        const ab=await(await fetch(SAMP_DIR+f)).arrayBuffer();
-        sampBufs[f]=await AC.decodeAudioData(ab);n++;
-      }));
-      log('ティンパニ音源の読み込み完了（'+n+'ファイル）');
-    }catch(e){sampMan=null;sampLoading=null;log('ティンパニ音源の読み込みに失敗: '+e.message+'（シンセ音で代用します）')}
+    for(const set in SAMP_SETS){
+      try{
+        const r=await fetch(SAMP_SETS[set]+'manifest.json');if(!r.ok)throw new Error('manifest '+r.status);
+        const man=await r.json();sampMan[set]=man;
+        const files=new Set();
+        for(const grpName of['hits','rolls']){const grp=man[grpName];if(!grp)continue;
+          for(const k in grp)for(const L of grp[k].layers)(L.files||[L.file]).forEach(f=>files.add(f))}
+        log(set+'音源を読み込み中…（'+files.size+'ファイル）');
+        let n=0;
+        await Promise.all([...files].map(async f=>{
+          const ab=await(await fetch(SAMP_SETS[set]+f)).arrayBuffer();
+          sampBufs[set+'/'+f]=await AC.decodeAudioData(ab);n++;
+        }));
+        log(set+'音源の読み込み完了（'+n+'ファイル）');
+      }catch(e){log(set+'音源の読み込みに失敗: '+e.message+'（シンセ音で代用します）')}
+    }
   })();
   return sampLoading;
 }
-function pickSample(kind,note,vel){
-  if(!sampMan)return null;
-  const grp=sampMan[kind];if(!grp)return null;
+function pickSample(set,kind,note,vel){
+  const man=sampMan[set];if(!man)return null;
+  const grp=man[kind];if(!grp)return null;
   let best=null,bd=1e9;
   for(const k in grp){const e=grp[k],kc=+k;
     if(note>=e.lo&&note<=e.hi){best={kc,e};break}
@@ -259,11 +262,12 @@ function pickSample(kind,note,vel){
   return{kc:best.kc,L};
 }
 function sampleVoiceOn(key,outNote,timbre,vel){
+  const set=timbre=='chime'?'chime':'timpani';
   const kind=timbre=='timpaniroll'?'rolls':'hits';
-  const p=pickSample(kind,outNote,vel);
+  const p=pickSample(set,kind,outNote,vel);
   if(!p)return false;
   const files=p.L.files||[p.L.file];
-  const buf=sampBufs[files[(sampRR++)%files.length]];
+  const buf=sampBufs[set+'/'+files[(sampRR++)%files.length]];
   if(!buf)return false;
   voiceOff(key,true);
   const t=AC.currentTime,g=AC.createGain(),v=Math.max(.05,Math.pow(vel/127,1.4));
@@ -286,9 +290,9 @@ const voices=new Map();
 function voiceOn(key,outNote,timbre,vel){
   if(!AC)return;
   vel=Math.round(cfg.vel.floor+(cfg.vel.ceil-cfg.vel.floor)*Math.pow(vel/127,cfg.vel.curve/100));
-  if(timbre=='timpani'||timbre=='timpaniroll'){
-    if(sampMan&&sampleVoiceOn(key,outNote,timbre,vel))return;
-    if(!sampMan)loadSamples();
+  if(timbre=='timpani'||timbre=='timpaniroll'||timbre=='chime'){
+    if(sampleVoiceOn(key,outNote,timbre,vel))return;
+    loadSamples();
     timbre='bell'; /* 読み込み前・失敗時はシンセで代用 */
   }
   voiceOff(key,true);
@@ -548,7 +552,7 @@ function renderMainSets(){
 }
 $('#setPrev').onclick=()=>{setPage--;renderMainSets()};
 $('#setNext').onclick=()=>{setPage++;renderMainSets()};
-const FAM={piano:'#5ea8ff',organ:'#a29bfe',bell:'#f5cd6b',bass:'#c98a5a',pad:'#4fd8c8',timpani:'#3f9e6e',timpaniroll:'#9fe8c0'};
+const FAM={piano:'#5ea8ff',organ:'#a29bfe',bell:'#f5cd6b',bass:'#c98a5a',pad:'#4fd8c8',timpani:'#3f9e6e',timpaniroll:'#9fe8c0',chime:'#f5cd6b'};
 const stripEls={};
 function stripRange(){return cfg.ui.kbdMode=='win'
   ?[Math.min(127,Math.max(0,cfg.ui.winLo)),Math.min(127,cfg.ui.winLo+cfg.ui.winCount-1)]
