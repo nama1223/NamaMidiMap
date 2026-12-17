@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>NamaMidiMap</title>
+<link rel="manifest" href="manifest.webmanifest">
 <style>
 :root{--bg:#15181d;--sf:#1e232a;--ln:#2d343d;--tx:#e9ecef;--dim:#8d96a1;--ac:#6cc4a1}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -48,6 +49,7 @@ small{color:var(--dim)}
   <button class="pri" id="bAudio">音声を開始</button>
   <button id="bMidi">MIDI機器を接続</button>
   <button id="bWake">スリープ防止：OFF</button>
+  <button id="bFull">全画面・横向き</button>
 </div>
 <div class="st" style="margin-top:8px">
   <span class="dot" id="dAudio"></span>音声 <b id="sAudio">未開始</b>　
@@ -429,6 +431,7 @@ $('#velCeil').oninput=e=>{cfg.vel.ceil=+e.target.value;saveCfg();paintVel()};
 $('#velCurve').oninput=e=>{cfg.vel.curve=+e.target.value;saveCfg();paintVel()};
 [0,1,2].forEach(i=>$('#velL'+i).onclick=()=>{cfg.vel.layers[i]=!cfg.vel.layers[i];saveCfg();paintVel()});
 paintVel();
+$('#bFull').onclick=async()=>{try{await document.documentElement.requestFullscreen();await screen.orientation.lock('landscape')}catch(e){log('全画面・横向きにできません: '+e.message)}};
 </script>
 </body>
 </html>

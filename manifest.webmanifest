@@ -1,0 +1,11 @@
+{
+  "name": "NamaMidiMap",
+  "short_name": "なまみま",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#15181d",
+  "theme_color": "#15181d",
+  "icons": []
+}
