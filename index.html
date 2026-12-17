@@ -80,6 +80,7 @@ small{color:var(--dim)}
     <button class="ind" id="indAudio"><span class="dot" id="dAudioM"></span>音声</button>
     <button class="ind" id="indMidi"><span class="dot" id="dMidiM"></span>MIDI</button>
     <span style="flex:1"></span>
+    <button id="bFull">全画面</button>
     <button id="bSettings">⚙ 設定</button>
   </div>
   <div id="mainMid">
@@ -115,7 +116,6 @@ small{color:var(--dim)}
   <button class="pri" id="bAudio">音声を開始</button>
   <button id="bMidi">MIDI機器を接続</button>
   <button id="bWake">スリープ防止：OFF</button>
-  <button id="bFull">全画面・横向き</button>
 </div>
 <div class="st" style="margin-top:8px">
   <span class="dot" id="dAudio"></span>音声 <b id="sAudio">未開始</b>　
@@ -625,7 +625,12 @@ $('#pageSize').onchange=e=>{cfg.ui.pageSize=Math.min(12,Math.max(2,+e.target.val
 $('#winCount').onchange=e=>{cfg.ui.winCount=Math.min(88,Math.max(8,+e.target.value||32));saveCfg();paintScreenCfg();drawStrip()};
 
 renderMainSets();paintScreenCfg();paintShift();showCat(cfg.ui.setCat||'map');
-$('#bFull').onclick=async()=>{try{await document.documentElement.requestFullscreen();await screen.orientation.lock('landscape')}catch(e){log('全画面・横向きにできません: '+e.message)}};
+function paintFull(){$('#bFull').textContent=document.fullscreenElement?'全画面を終了':'全画面'}
+document.addEventListener('fullscreenchange',paintFull);paintFull();
+$('#bFull').onclick=async()=>{try{
+  if(document.fullscreenElement){await document.exitFullscreen()}
+  else{await document.documentElement.requestFullscreen();try{await screen.orientation.lock('landscape')}catch(_){}}
+ }catch(e){log('全画面にできません: '+e.message)}};
 </script>
 </body>
 </html>
