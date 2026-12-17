@@ -255,7 +255,7 @@ function pickSample(set,kind,note,vel){
   const ls=best.e.layers,idx=l=>ls.length==1?1:(l==0?0:(l==ls.length-1?2:1));
   let L=ls[ls.length-1];
   for(let i=0;i<ls.length;i++){if(vel<=ls[i].max){L=ls[i];break}}
-  if(!cfg.vel.layers[idx(ls.indexOf(L))]){
+  if(set=='timpani'&&!cfg.vel.layers[idx(ls.indexOf(L))]){
     const cand=ls.filter((l,i)=>cfg.vel.layers[idx(i)]);
     if(cand.length)L=cand.reduce((a,b)=>Math.abs(b.max-vel)<Math.abs(a.max-vel)?b:a);
   }
