@@ -80,6 +80,13 @@ small{color:var(--dim)}
   <div class="r2"><span>ピッチ微調整</span><input type="range" id="cent" min="-100" max="100" value="0"><b><span id="centV">0</span> セント</b><button id="bCent0">0に戻す</button></div>
 </div>
 
+<h2>ベロシティ（強弱の分布）</h2>
+<div class="card">
+  <div class="r1"><span>下限</span><input type="range" id="velFloor" min="1" max="100" value="20"><b id="velFloorV">20</b><span>上限</span><input type="range" id="velCeil" min="40" max="127" value="110"><b id="velCeilV">110</b></div>
+  <div class="r2"><span>カーブ</span><input type="range" id="velCurve" min="50" max="250" value="100"><b id="velCurveV">1.00</b><small>小さいほど弱打でも大きく、大きいほど強打寄り</small></div>
+  <div class="r2"><span>ティンパニ層</span><button id="velL0">弱</button><button id="velL1">中</button><button id="velL2">強</button><small>オフにした層の音色は使われません</small></div>
+</div>
+
 <h2>マッピング（上から順に優先。範囲が重なったら上のものが鳴ります）</h2>
 <div id="maps"></div>
 <button id="bAddMap">＋ マッピングを追加</button>
@@ -100,6 +107,7 @@ const TIMBRES={piano:'ピアノ風',organ:'オルガン',bell:'ベル',bass:'ベ
 let cfg=JSON.parse(localStorage.getItem('midimap_cfg')||'null')||null;
 if(!cfg||!Array.isArray(cfg.maps))cfg={cent:0,vol:80,a4:440,maps:[{on:true,timbre:'piano',lo:0,hi:127,tr:0}]};
 if(!cfg.a4)cfg.a4=440;
+cfg.vel=cfg.vel||{floor:20,ceil:110,curve:100,layers:[true,true,true]};
 let sets=JSON.parse(localStorage.getItem('midimap_sets')||'{}');
 const saveCfg=()=>localStorage.setItem('midimap_cfg',JSON.stringify(cfg));
 const saveSets=()=>localStorage.setItem('midimap_sets',JSON.stringify(sets));
@@ -153,8 +161,13 @@ function pickSample(kind,note,vel){
     if(note>=e.lo&&note<=e.hi){best={kc,e};break}
     const d=Math.min(Math.abs(note-e.lo),Math.abs(note-e.hi));if(d<bd){bd=d;best={kc,e}}}
   if(!best)return null;
-  let L=best.e.layers[best.e.layers.length-1];
-  for(const l of best.e.layers){if(vel<=l.max){L=l;break}}
+  const ls=best.e.layers,idx=l=>ls.length==1?1:(l==0?0:(l==ls.length-1?2:1));
+  let L=ls[ls.length-1];
+  for(let i=0;i<ls.length;i++){if(vel<=ls[i].max){L=ls[i];break}}
+  if(!cfg.vel.layers[idx(ls.indexOf(L))]){
+    const cand=ls.filter((l,i)=>cfg.vel.layers[idx(i)]);
+    if(cand.length)L=cand.reduce((a,b)=>Math.abs(b.max-vel)<Math.abs(a.max-vel)?b:a);
+  }
   return{kc:best.kc,L};
 }
 function sampleVoiceOn(key,outNote,timbre,vel){
@@ -184,6 +197,7 @@ function sampleVoiceOn(key,outNote,timbre,vel){
 const voices=new Map();
 function voiceOn(key,outNote,timbre,vel){
   if(!AC)return;
+  vel=Math.round(cfg.vel.floor+(cfg.vel.ceil-cfg.vel.floor)*Math.pow(vel/127,cfg.vel.curve/100));
   if(timbre=='timpani'||timbre=='timpaniroll'){
     if(sampMan&&sampleVoiceOn(key,outNote,timbre,vel))return;
     if(!sampMan)loadSamples();
@@ -364,7 +378,8 @@ function renderSets(){
     const c=document.createElement('span');c.className='chip';
     c.innerHTML='<button data-a="load">'+esc(nm)+'</button><button class="x" data-a="del">✕</button>';
     c.onclick=e=>{const a=e.target.dataset.a;
-      if(a=='load'){cfg=JSON.parse(JSON.stringify(sets[nm]));if(!cfg.a4)cfg.a4=440;saveCfg();syncGlobalUI();renderMaps();syncWakeFromCfg();log('セット「'+nm+'」に切り替えました')}
+      if(a=='load'){cfg=JSON.parse(JSON.stringify(sets[nm]));if(!cfg.a4)cfg.a4=440;
+cfg.vel=cfg.vel||{floor:20,ceil:110,curve:100,layers:[true,true,true]};saveCfg();syncGlobalUI();renderMaps();syncWakeFromCfg();log('セット「'+nm+'」に切り替えました')}
       else if(a=='del'){delete sets[nm];saveSets();renderSets()}};
     w.append(c);
   });
@@ -401,6 +416,19 @@ function kbdHit(note,on){const el=keyEls[note];if(el)el.classList.toggle('hit',o
 
 syncGlobalUI();renderMaps();renderSets();renderKbd();
 log('準備できました。「音声を開始」を押してから、画面の鍵盤かMIDIキーボードでどうぞ');
+
+/* ベロシティ設定 */
+function paintVel(){
+ $('#velFloor').value=cfg.vel.floor;$('#velFloorV').textContent=cfg.vel.floor;
+ $('#velCeil').value=cfg.vel.ceil;$('#velCeilV').textContent=cfg.vel.ceil;
+ $('#velCurve').value=cfg.vel.curve;$('#velCurveV').textContent=(cfg.vel.curve/100).toFixed(2);
+ [0,1,2].forEach(i=>{$('#velL'+i).classList.toggle('on',!!cfg.vel.layers[i]);$('#velL'+i).textContent=['弱','中','強'][i]+(cfg.vel.layers[i]?'：ON':'：OFF')});
+}
+$('#velFloor').oninput=e=>{cfg.vel.floor=+e.target.value;saveCfg();paintVel()};
+$('#velCeil').oninput=e=>{cfg.vel.ceil=+e.target.value;saveCfg();paintVel()};
+$('#velCurve').oninput=e=>{cfg.vel.curve=+e.target.value;saveCfg();paintVel()};
+[0,1,2].forEach(i=>$('#velL'+i).onclick=()=>{cfg.vel.layers[i]=!cfg.vel.layers[i];saveCfg();paintVel()});
+paintVel();
 </script>
 </body>
 </html>
