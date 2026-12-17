@@ -4,7 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>NamaMidiMap</title>
-<link rel="manifest" href="manifest.webmanifest">
 <style>
 :root{--bg:#15181d;--sf:#1e232a;--ln:#2d343d;--tx:#e9ecef;--dim:#8d96a1;--ac:#6cc4a1}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -48,8 +47,8 @@ small{color:var(--dim)}
 .ind{display:flex;align-items:center;gap:4px;background:none;border:0;padding:4px 2px;font-size:13px;color:var(--dim)}
 .ind .dot{width:12px;height:12px;margin:0}
 #mainMid{flex:1;display:flex;gap:10px;min-height:0}
-#mainSets{flex:1;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-content:stretch;overflow:hidden}
-#mainSets button{font-size:20px;font-weight:700;border-radius:16px;border:2px solid var(--ln);padding:10px;min-height:64px}
+#mainSets{flex:1;display:grid;gap:10px;align-content:stretch;overflow-y:auto;min-height:0}
+#mainSets button{font-size:20px;font-weight:700;border-radius:16px;border:2px solid var(--ln);padding:6px;min-height:44px;min-width:0;overflow-wrap:anywhere}
 #mainSets button.cur{background:var(--ac);color:#08261c;border-color:var(--ac)}
 #mainSets .none{grid-column:1/-1;display:flex;align-items:center;justify-content:center;color:var(--dim);font-size:16px;border:1px dashed var(--ln);border-radius:16px;padding:20px;text-align:center}
 #volCol{flex:0 0 64px;display:flex;flex-direction:column;align-items:center;gap:4px}
@@ -62,6 +61,7 @@ small{color:var(--dim)}
 #kbdWrap{flex:1;display:flex;flex-direction:column;gap:4px;min-width:0}
 #kbdStrip{display:flex;height:52px;border:1px solid var(--ln);border-radius:8px;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
 #kbdStrip div{flex:1;border-right:1px solid #0008;min-width:0}
+#kbdStrip div.black{filter:brightness(.55)}
 #kbdStrip div.hit{filter:brightness(1.9);box-shadow:inset 0 0 0 2px #fff}
 #kbdModeRow{display:flex;gap:6px;align-items:center}
 #kbdModeRow button{padding:3px 14px;font-size:12px;border-radius:14px}
@@ -83,7 +83,7 @@ small{color:var(--dim)}
     <button id="bSettings">⚙ 設定</button>
   </div>
   <div id="mainMid">
-    <div id="mainSets"></div>
+    <div style="flex:1;display:flex;flex-direction:column;gap:8px;min-width:0"><div id="mainSets"></div><div id="setPager" style="display:flex;gap:8px;align-items:center;justify-content:center"><button id="setPrev" style="padding:10px 22px;font-size:18px">◀</button><b id="setPage"></b><button id="setNext" style="padding:10px 22px;font-size:18px">▶</button></div></div>
     <div id="volCol"><b id="volMainV">80</b><input type="range" id="volMain" min="0" max="100" value="80"><small>音量</small></div>
   </div>
   <div id="mainBottom">
@@ -177,6 +177,7 @@ small{color:var(--dim)}
 <div class="card">
   <div class="r1"><span>音量スライダーの位置</span><button id="volSideL">左端</button><button id="volSideR">右端</button></div>
   <div class="r2"><span>SHIFTの方式</span><button id="shiftMomentary">押している間</button><button id="shiftToggle">スイッチ式</button><small>有効時はティンパニ単音⇄ロールが入れ替わります</small></div>
+  <div class="r2"><span>一度に表示するセット数</span><input type="number" id="pageSize" min="2" max="12" value="6"><small>メイン画面では◀▶で切り替えます</small></div>
   <div class="r2"><span>鍵盤帯の窓</span><span>開始</span><input type="number" id="winLo" min="0" max="127" value="36"><span class="nn" id="winLoN"></span><span>鍵数</span><input type="number" id="winCount" min="8" max="88" value="32"><small>メイン画面の「窓表示」で使う範囲です</small></div>
 </div>
 </section>
@@ -194,7 +195,7 @@ let cfg=JSON.parse(localStorage.getItem('midimap_cfg')||'null')||null;
 if(!cfg||!Array.isArray(cfg.maps))cfg={cent:0,vol:80,a4:440,maps:[{on:true,timbre:'piano',lo:0,hi:127,tr:0}]};
 if(!cfg.a4)cfg.a4=440;
 cfg.vel=cfg.vel||{floor:20,ceil:110,curve:100,layers:[true,true,true]};
-cfg.ui=Object.assign({volSide:'right',shiftMode:'momentary',kbdMode:'all',winLo:36,winCount:32,setCat:'map'},cfg.ui||{});
+cfg.ui=Object.assign({volSide:'right',shiftMode:'momentary',kbdMode:'all',winLo:36,winCount:32,setCat:'map',pageSize:6},cfg.ui||{});
 let sets=JSON.parse(localStorage.getItem('midimap_sets')||'{}');
 const saveCfg=()=>localStorage.setItem('midimap_cfg',JSON.stringify(cfg));
 const saveSets=()=>localStorage.setItem('midimap_sets',JSON.stringify(sets));
@@ -479,7 +480,7 @@ function loadSet(nm){const ui=cfg.ui;cfg=JSON.parse(JSON.stringify(sets[nm]));if
   saveCfg();syncGlobalUI();renderMaps();renderMainSets();paintVel();paintScreenCfg();drawStrip();syncWakeFromCfg();log('セット「'+nm+'」に切り替えました')}
 $('#bSaveSet').onclick=()=>{const nm=$('#setName').value.trim();if(!nm){log('セット名を入力してください');return}
   cfg.curSet=nm;sets[nm]=JSON.parse(JSON.stringify(cfg));saveSets();saveCfg();renderSets();renderMainSets();log('セット「'+nm+'」を保存しました')};
-$('#bExport').onclick=()=>{$('#ioBox').hidden=false;$('#ioText').value=JSON.stringify({app:'MidiMapProto',version:1,cent:cfg.cent,vol:cfg.vol,a4:cfg.a4||440,maps:cfg.maps},null,1);log('現在の設定を書き出しました')};
+$('#bExport').onclick=()=>{$('#ioBox').hidden=false;$('#ioText').value=JSON.stringify({app:'MidiMapProto',version:1,cent:cfg.cent,vol:cfg.vol,a4:cfg.a4||440,vel:cfg.vel,maps:cfg.maps},null,1);log('現在の設定を書き出しました')};
 $('#bImport').onclick=()=>{$('#ioBox').hidden=false;$('#ioText').focus()};
 $('#bIoClose').onclick=()=>{$('#ioBox').hidden=true};
 $('#bDownload').onclick=()=>{const t=$('#ioText').value;if(!t)return;
@@ -488,7 +489,7 @@ $('#bImportRun').onclick=()=>{try{const j=JSON.parse($('#ioText').value);
     if(!Array.isArray(j.maps))throw new Error('maps がありません');
     const _ui=cfg.ui;cfg={cent:+j.cent||0,vol:80,a4:+j.a4||440,ui:_ui,maps:j.maps.map(m=>({on:m.on!==false,timbre:TIMBRES[m.timbre]?m.timbre:'piano',lo:+m.lo||0,hi:+m.hi||0,tr:+m.tr||0}))};
     if(+j.vol)cfg.vol=+j.vol;
-    cfg.vel=cfg.vel||{floor:20,ceil:110,curve:100,layers:[true,true,true]};saveCfg();syncGlobalUI();renderMaps();renderMainSets();paintVel();drawStrip();log('JSONを読み込みました')}catch(e){log('読み込みエラー: '+e.message)}};
+    cfg.vel=(j.vel&&Array.isArray(j.vel.layers))?{floor:+j.vel.floor||20,ceil:+j.vel.ceil||110,curve:+j.vel.curve||100,layers:[!!j.vel.layers[0],!!j.vel.layers[1],!!j.vel.layers[2]]}:{floor:20,ceil:110,curve:100,layers:[true,true,true]};if(!cfg.vel.layers.some(Boolean))cfg.vel.layers=[true,true,true];saveCfg();syncGlobalUI();renderMaps();renderMainSets();paintVel();drawStrip();log('JSONを読み込みました')}catch(e){log('読み込みエラー: '+e.message)}};
 
 /* ---------- テスト鍵盤 C3(48)〜C5(72) ---------- */
 const keyEls={};
@@ -517,21 +518,36 @@ function paintVel(){
  $('#velCurve').value=cfg.vel.curve;$('#velCurveV').textContent=(cfg.vel.curve/100).toFixed(2);
  [0,1,2].forEach(i=>{$('#velL'+i).classList.toggle('on',!!cfg.vel.layers[i]);$('#velL'+i).textContent=['弱','中','強'][i]+(cfg.vel.layers[i]?'：ON':'：OFF')});
 }
-$('#velFloor').oninput=e=>{cfg.vel.floor=+e.target.value;saveCfg();paintVel()};
-$('#velCeil').oninput=e=>{cfg.vel.ceil=+e.target.value;saveCfg();paintVel()};
+$('#velFloor').oninput=e=>{cfg.vel.floor=Math.min(+e.target.value,cfg.vel.ceil);saveCfg();paintVel()};
+$('#velCeil').oninput=e=>{cfg.vel.ceil=Math.max(+e.target.value,cfg.vel.floor);saveCfg();paintVel()};
 $('#velCurve').oninput=e=>{cfg.vel.curve=+e.target.value;saveCfg();paintVel()};
-[0,1,2].forEach(i=>$('#velL'+i).onclick=()=>{cfg.vel.layers[i]=!cfg.vel.layers[i];saveCfg();paintVel()});
+[0,1,2].forEach(i=>$('#velL'+i).onclick=()=>{if(cfg.vel.layers[i]&&cfg.vel.layers.filter(Boolean).length<=1){log('ティンパニ層は最低1つONにしてください');return}cfg.vel.layers[i]=!cfg.vel.layers[i];saveCfg();paintVel()});
 paintVel();
 
 /* ---------- メイン画面 ---------- */
+let setPage=0;
 function renderMainSets(){
   const w=$('#mainSets');w.innerHTML='';
   const names=Object.keys(sets);
+  const ps=Math.max(2,Math.min(12,cfg.ui.pageSize||6));
+  const pages=Math.max(1,Math.ceil(names.length/ps));
+  const curIdx=names.indexOf(cfg.curSet);
+  if(curIdx>=0&&window.__setPageInit!==cfg.curSet){setPage=Math.floor(curIdx/ps);window.__setPageInit=cfg.curSet}
+  setPage=Math.max(0,Math.min(pages-1,setPage));
+  $('#setPager').style.display=pages>1?'flex':'none';
+  $('#setPage').textContent=(setPage+1)+' / '+pages;
+  $('#setPrev').disabled=setPage<=0;$('#setNext').disabled=setPage>=pages-1;
   if(!names.length){w.innerHTML='<div class="none">セットがまだありません。<br>⚙ 設定 → セット管理で保存すると、ここに大きな切替ボタンが出ます。</div>';return}
-  names.forEach(nm=>{const b=document.createElement('button');b.textContent=nm;
+  const page=names.slice(setPage*ps,setPage*ps+ps);
+  const cols=page.length<=2?page.length:Math.min(page.length,Math.max(2,Math.ceil(Math.sqrt(page.length*2.2))));
+  w.style.gridTemplateColumns='repeat('+cols+',1fr)';
+  w.style.gridAutoRows='1fr';
+  page.forEach(nm=>{const b=document.createElement('button');b.textContent=nm;
     if(cfg.curSet==nm)b.className='cur';
     b.onclick=()=>loadSet(nm);w.append(b)});
 }
+$('#setPrev').onclick=()=>{setPage--;renderMainSets()};
+$('#setNext').onclick=()=>{setPage++;renderMainSets()};
 const FAM={piano:'#5ea8ff',organ:'#a29bfe',bell:'#f5cd6b',bass:'#c98a5a',pad:'#4fd8c8',timpani:'#3f9e6e',timpaniroll:'#9fe8c0'};
 const stripEls={};
 function stripRange(){return cfg.ui.kbdMode=='win'
@@ -545,7 +561,7 @@ function drawStrip(){
     if(r){let t=r.timbre;if(shiftOn){if(t=='timpani')t='timpaniroll';else if(t=='timpaniroll')t='timpani'}c=FAM[t]||c}
     const d=document.createElement('div');
     d.style.background=c;
-    if(NN[n%12].includes('#'))d.style.filter='brightness(.55)';
+    if(NN[n%12].includes('#'))d.className='black';
     d.dataset.n=n;el.append(d);stripEls[n]=d;
   }
   $('#kbdRange').textContent=nName(lo)+' 〜 '+nName(hi);
@@ -566,10 +582,10 @@ function paintShift(){
   drawStrip();
 }
 function setShift(on){if(shiftOn==on)return;shiftOn=on;paintShift()}
-(function(){const b=$('#bShift');
-  b.onpointerdown=e=>{e.preventDefault();if(cfg.ui.shiftMode=='toggle')setShift(!shiftOn);else setShift(true)};
-  const off=()=>{if(cfg.ui.shiftMode!='toggle')setShift(false)};
-  b.onpointerup=off;b.onpointercancel=off;b.onpointerleave=off;
+(function(){const b=$('#bShift');let pid=null;
+  b.onpointerdown=e=>{e.preventDefault();pid=e.pointerId;try{b.setPointerCapture(pid)}catch(_){}if(cfg.ui.shiftMode=='toggle')setShift(!shiftOn);else setShift(true)};
+  const off=e=>{if(e.pointerId!==pid)return;pid=null;if(cfg.ui.shiftMode!='toggle')setShift(false)};
+  b.onpointerup=off;b.onpointercancel=off;
   b.oncontextmenu=e=>e.preventDefault();
 })();
 $('#indAudio').onclick=()=>startAudio().catch(e=>log('音声エラー: '+e.message));
@@ -594,16 +610,18 @@ function paintScreenCfg(){
   $('#volSideL').classList.toggle('on',cfg.ui.volSide=='left');
   $('#volSideR').classList.toggle('on',cfg.ui.volSide!='left');
   $('#volCol').style.order=cfg.ui.volSide=='left'?-1:1;
+  $('#bShift').style.order=cfg.ui.volSide=='left'?1:-1;
   $('#shiftMomentary').classList.toggle('on',cfg.ui.shiftMode!='toggle');
   $('#shiftToggle').classList.toggle('on',cfg.ui.shiftMode=='toggle');
   $('#winLo').value=cfg.ui.winLo;$('#winLoN').textContent=nName(cfg.ui.winLo);
-  $('#winCount').value=cfg.ui.winCount;
+  $('#winCount').value=cfg.ui.winCount;$('#pageSize').value=cfg.ui.pageSize||6;
 }
 $('#volSideL').onclick=()=>{cfg.ui.volSide='left';saveCfg();paintScreenCfg()};
 $('#volSideR').onclick=()=>{cfg.ui.volSide='right';saveCfg();paintScreenCfg()};
 $('#shiftMomentary').onclick=()=>{cfg.ui.shiftMode='momentary';saveCfg();paintScreenCfg();setShift(false)};
 $('#shiftToggle').onclick=()=>{cfg.ui.shiftMode='toggle';saveCfg();paintScreenCfg();setShift(false)};
 $('#winLo').onchange=e=>{cfg.ui.winLo=Math.min(127,Math.max(0,+e.target.value||0));saveCfg();paintScreenCfg();drawStrip()};
+$('#pageSize').onchange=e=>{cfg.ui.pageSize=Math.min(12,Math.max(2,+e.target.value||6));saveCfg();paintScreenCfg();renderMainSets()};
 $('#winCount').onchange=e=>{cfg.ui.winCount=Math.min(88,Math.max(8,+e.target.value||32));saveCfg();paintScreenCfg();drawStrip()};
 
 renderMainSets();paintScreenCfg();paintShift();showCat(cfg.ui.setCat||'map');
