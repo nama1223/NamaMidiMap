@@ -72,7 +72,8 @@ small{color:var(--dim)}
 #vkeyHead .ttl{font-weight:700;font-size:16px}
 #vkeyHead .rng{color:var(--dim);font-size:13px}
 #vkeyMid{flex:1;display:flex;gap:10px;min-height:0}
-#vkeyBoard{flex:1;display:grid;background:#0c0e11;border:1px solid var(--ln);border-radius:10px;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;min-width:0}
+#vkeyBoardWrap{flex:1;display:flex;min-width:0}
+#vkeyBoard{width:100%;display:grid;background:#0c0e11;border:1px solid var(--ln);border-radius:10px;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;min-width:0}
 .vkRow{position:relative;border-bottom:1px solid #444}
 .vkRow:last-child{border-bottom:none}
 .vkKey{position:absolute;top:0;bottom:0;border-right:1px solid #888;cursor:pointer}
@@ -85,6 +86,15 @@ small{color:var(--dim)}
 #bShiftV{flex:0 0 96px;width:64px;border-radius:14px;border:2px solid var(--ln);font-size:16px;font-weight:700;padding:6px 2px;touch-action:none;user-select:none;-webkit-user-select:none}
 #bShiftV small{display:block;font-size:11px;font-weight:600;margin-top:2px}
 #bShiftV.on{background:#e0a458;color:#2a1a05;border-color:#e0a458}
+#vkeySetBtn{font-weight:700;max-width:38vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#vkeySheet{position:fixed;inset:0;background:#000a;z-index:50;display:flex;align-items:center;justify-content:center;padding:16px}
+#vkeySheet .sheet{background:var(--sf);border:1px solid var(--ln);border-radius:16px;padding:14px;width:min(560px,100%);max-height:88dvh;display:flex;flex-direction:column;gap:10px}
+#vkeySheet .tabs{display:flex;gap:8px}
+#vkeySheet .tabs button{flex:1;padding:12px 4px;font-weight:700;border-radius:12px}
+#vkeySheetList{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;overflow-y:auto}
+#vkeySheetList button{padding:16px 8px;font-size:17px;font-weight:700;border-radius:14px;overflow-wrap:anywhere}
+#vkeySheetList button.cur{background:var(--ac);color:#08261c;border-color:var(--ac)}
+#vkeySheetList .none{grid-column:1/-1;color:var(--dim);text-align:center;padding:18px}
 /* ---------- 設定画面 ---------- */
 #settingsScreen{padding:10px 12px calc(14px + env(safe-area-inset-bottom));max-width:860px;margin:0 auto}
 #catNav{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
@@ -99,9 +109,9 @@ small{color:var(--dim)}
     <button class="ind" id="indAudio"><span class="dot" id="dAudioM"></span>音声</button>
     <button class="ind" id="indMidi"><span class="dot" id="dMidiM"></span>MIDI</button>
     <span style="flex:1"></span>
-    <button id="bFull">全画面</button>
-    <button id="bVkey">仮想鍵</button>
-    <button id="bSettings">⚙ 設定</button>
+    <button class="fullBtn">全画面</button>
+    <button data-nav="vkey">仮想鍵</button>
+    <button data-nav="settings">⚙ 設定</button>
   </div>
   <div id="mainMid">
     <div style="flex:1;display:flex;flex-direction:column;gap:8px;min-width:0"><div id="mainSets"></div><div id="setPager" style="display:flex;gap:8px;align-items:center;justify-content:center"><button id="setPrev" style="padding:10px 22px;font-size:18px">◀</button><b id="setPage"></b><button id="setNext" style="padding:10px 22px;font-size:18px">▶</button></div></div>
@@ -121,23 +131,35 @@ small{color:var(--dim)}
 
 <div id="vkeyScreen" hidden>
   <div id="vkeyHead">
-    <button id="bBackMainV">← メイン画面へ</button>
-    <span class="ttl">仮想鍵</span>
-    <span class="rng" id="vkeySet"></span>
+    <button data-nav="main">メイン</button>
+    <button id="vkeySetBtn" title="セット／楽器を選ぶ">セット未選択 ▾</button>
     <span style="flex:1"></span>
     <button id="vkeyOctDn">◀ 低い方</button>
     <span class="rng" id="vkeyRange"></span>
     <button id="vkeyOctUp">高い方 ▶</button>
+    <button class="fullBtn">全画面</button>
+    <button data-nav="settings">⚙ 設定</button>
   </div>
   <div id="vkeyMid">
-    <div id="vkeyBoard"></div>
+    <div id="vkeyBoardWrap"><div id="vkeyBoard"></div></div>
     <div id="vkeySide"><b id="volVkeyV">80</b><input type="range" id="volVkey" min="0" max="100" value="80"><small>音量</small><button id="bShiftV">SHIFT<small id="shiftStV">OFF</small></button></div>
+  </div>
+</div>
+
+<div id="vkeySheet" hidden>
+  <div class="sheet">
+    <div class="tabs">
+      <button id="vkeyTabSets">セット</button>
+      <button id="vkeyTabInst">楽器</button>
+      <button id="vkeySheetClose" style="flex:0 0 52px">✕</button>
+    </div>
+    <div id="vkeySheetList"></div>
   </div>
 </div>
 
 <div id="settingsScreen" hidden>
 <h1>NamaMidiMap <small>（なまみま・設定）</small></h1>
-<div class="bar"><button class="pri" id="bBackMain">← メイン画面へ</button></div>
+<div class="bar"><button class="pri" data-nav="main">メイン</button><button data-nav="vkey">仮想鍵</button><button class="fullBtn">全画面</button></div>
 <div id="catNav">
   <button data-catbtn="map">マッピング</button>
   <button data-catbtn="sets">セット管理</button>
@@ -213,6 +235,7 @@ small{color:var(--dim)}
 <div class="card">
   <div class="r1"><span>音量スライダーの位置</span><button id="volSideL">左端</button><button id="volSideR">右端</button></div>
   <div class="r2"><span>SHIFTの方式</span><button id="shiftMomentary">押している間</button><button id="shiftToggle">スイッチ式</button><small>有効時はティンパニ単音⇄ロールが入れ替わります。押した瞬間に、鳴っているチャイム・ティンパニ単音が止まります</small></div>
+  <div class="r2"><span>仮想鍵の横幅</span><input type="range" id="vkeyWidthR" min="50" max="100" step="0.1" value="100"><input type="number" id="vkeyWidth" min="50" max="100" step="0.1" value="100" style="width:76px"><span>%</span><small>鍵盤全体の横幅です（小数点第一位まで）</small></div>
   <div class="r2"><span>仮想鍵の段数</span><button id="vkeyRowsAuto">自動</button><button id="vkeyRows2">2段</button><button id="vkeyRows3">3段</button><small>自動はマッピングの範囲から決まります</small></div>
   <div class="r2"><span>一度に表示するセット数</span><input type="number" id="pageSize" min="2" max="12" value="6"><small>メイン画面では◀▶で切り替えます</small></div>
   <div class="r2"><span>チャイムの余韻（秒）</span><input type="number" id="chimeFade" min="0" max="20" step="0.5" value="6"><small>発音からこの秒数でフェードアウト（0で無効）</small></div>
@@ -233,7 +256,8 @@ let cfg=JSON.parse(localStorage.getItem('midimap_cfg')||'null')||null;
 if(!cfg||!Array.isArray(cfg.maps))cfg={cent:0,vol:80,a4:440,maps:[{on:true,timbre:'piano',lo:0,hi:127,tr:0}]};
 if(!cfg.a4)cfg.a4=440;
 cfg.vel=cfg.vel||{floor:20,ceil:110,curve:100,layers:[true,true,true]};
-cfg.ui=Object.assign({volSide:'right',shiftMode:'momentary',kbdMode:'all',winLo:36,winCount:32,setCat:'map',pageSize:6,chimeFade:6,vkeyRows:0},cfg.ui||{});
+cfg.ui=Object.assign({volSide:'right',shiftMode:'momentary',kbdMode:'all',winLo:36,winCount:32,setCat:'map',pageSize:6,chimeFade:6,vkeyRows:0,vkeyWidth:100},cfg.ui||{});
+let vkeyFixed=null; /* 仮想鍵の単一楽器固定（音色キー）。nullなら現在のセット */
 let sets=JSON.parse(localStorage.getItem('midimap_sets')||'{}');
 const saveCfg=()=>localStorage.setItem('midimap_cfg',JSON.stringify(cfg));
 const saveSets=()=>localStorage.setItem('midimap_sets',JSON.stringify(sets));
@@ -388,13 +412,14 @@ function resolve(note){
   return null}
 let shiftOn=false;
 function noteOn(note,vel,src){
-  const r=resolve(note);
+  const r=(src=='仮想鍵'&&vkeyFixed)?{i:'fixed',out:note,timbre:vkeyFixed}:resolve(note);
   if(r&&shiftOn){if(r.timbre=='timpani')r.timbre='timpaniroll';else if(r.timbre=='timpaniroll')r.timbre='timpani'}
   log(src+' ノートON '+nName(note)+'('+note+') vel'+vel+(r?' → '+TIMBRES[r.timbre]+' '+nName(r.out)+'('+r.out+')':' → 対応なし'));
   if(r){voiceOn(note+'@'+r.i,r.out,r.timbre,vel);kbdHit(note,true);stripHit(note,true);vkeyHit(note,true)}
 }
 function noteOff(note,src){
   for(let i=0;i<cfg.maps.length;i++)voiceOff(note+'@'+i);
+  voiceOff(note+'@fixed');
   kbdHit(note,false);stripHit(note,false);vkeyHit(note,false);
 }
 function log(msg){$('#log').textContent=msg}
@@ -528,7 +553,7 @@ function renderSets(){
     w.append(c);
   });
 }
-function loadSet(nm){const ui=cfg.ui;cfg=JSON.parse(JSON.stringify(sets[nm]));if(!cfg.a4)cfg.a4=440;
+function loadSet(nm){vkeyFixed=null;const ui=cfg.ui;cfg=JSON.parse(JSON.stringify(sets[nm]));if(!cfg.a4)cfg.a4=440;
   cfg.vel=cfg.vel||{floor:20,ceil:110,curve:100,layers:[true,true,true]};cfg.ui=ui;cfg.curSet=nm;
   saveCfg();syncGlobalUI();renderMaps();renderMainSets();paintVel();paintScreenCfg();drawStrip();syncWakeFromCfg();log('セット「'+nm+'」に切り替えました')}
 $('#bSaveSet').onclick=()=>{const nm=$('#setName').value.trim();if(!nm){log('セット名を入力してください');return}
@@ -661,10 +686,7 @@ function showScreen(which){
   if(which=='main'){renderMainSets();drawStrip()}
   if(which=='vkey'){if(!AC)startAudio().catch(e=>log('音声エラー: '+e.message));renderVkey()}
 }
-$('#bSettings').onclick=()=>showScreen('settings');
-$('#bBackMain').onclick=()=>showScreen('main');
-$('#bVkey').onclick=()=>showScreen('vkey');
-$('#bBackMainV').onclick=()=>showScreen('main');
+document.querySelectorAll('[data-nav]').forEach(b=>b.onclick=()=>showScreen(b.dataset.nav));
 
 /* ---------- 仮想鍵 ---------- */
 let vkeyLo=null;
@@ -688,7 +710,8 @@ function renderVkey(){
   const{rows,lo,hi}=vkeyLayout();
   board.style.gridTemplateRows='repeat('+rows+',1fr)';
   $('#vkeyRange').textContent=nName(lo)+' 〜 '+nName(hi);
-  $('#vkeySet').textContent=cfg.curSet?('セット：'+cfg.curSet):'';
+  $('#vkeyBoard').style.width=(cfg.ui.vkeyWidth||100)+'%';
+  $('#vkeySetBtn').textContent=(vkeyFixed?('楽器：'+TIMBRES[vkeyFixed]):(cfg.curSet?('セット：'+cfg.curSet):'セット未選択'))+' ▾';
   $('#vkeyOctDn').disabled=lo<=0;
   $('#vkeyOctUp').disabled=hi>=127;
   for(let r=rows-1;r>=0;r--){ /* 上の段ほど高い音 */
@@ -699,7 +722,7 @@ function renderVkey(){
       const d=document.createElement('div');d.className='vkKey';d.dataset.n=n;
       const wi=[0,2,4,5,7,9,11].indexOf(n%12);
       d.style.left=(wi*ww)+'%';d.style.width=ww+'%';
-      const res=resolve(n);let t=res?res.timbre:null;
+      const res=vkeyFixed?null:resolve(n);let t=vkeyFixed||(res?res.timbre:null);
       if(t&&shiftOn){if(t=='timpani')t='timpaniroll';else if(t=='timpaniroll')t='timpani'}
       d.style.background=t?('color-mix(in srgb,'+FAM[t]+' 38%,#f2f2ee)'):'#c9ccd1';
       if(n%12==0)d.innerHTML='<span class="lb">'+nName(n)+'</span>';
@@ -710,7 +733,7 @@ function renderVkey(){
       const wi=[0,2,4,5,7,9,11].indexOf((n-1)%12);
       const d=document.createElement('div');d.className='vkKey black';d.dataset.n=n;
       d.style.left=((wi+0.68)*ww)+'%';d.style.width=(ww*0.64)+'%';
-      const res=resolve(n);let t=res?res.timbre:null;
+      const res=vkeyFixed?null:resolve(n);let t=vkeyFixed||(res?res.timbre:null);
       if(t&&shiftOn){if(t=='timpani')t='timpaniroll';else if(t=='timpaniroll')t='timpani'}
       d.style.background=t?('color-mix(in srgb,'+FAM[t]+' 55%,#101216)'):'#3a3f47';
       row.append(d);vkeyEls[n]=d;
@@ -729,6 +752,35 @@ function renderVkey(){
 })();
 $('#vkeyOctDn').onclick=()=>{const{lo}=vkeyLayout();vkeyLo=Math.max(0,lo-12);renderVkey()};
 $('#vkeyOctUp').onclick=()=>{const{rows,lo}=vkeyLayout();vkeyLo=Math.min(127-rows*12+1,lo+12);renderVkey()};
+/* セット／楽器リスト */
+let vkeySheetTab='sets';
+const VKEY_INST_ORDER=['timpani','timpaniroll','chime','piano','organ','bell','bass','pad'];
+const VKEY_INST_LO={timpani:36,timpaniroll:36,chime:48,bass:36,piano:48,organ:48,bell:60,pad:48};
+function renderVkeySheet(){
+  $('#vkeyTabSets').classList.toggle('on',vkeySheetTab=='sets');
+  $('#vkeyTabInst').classList.toggle('on',vkeySheetTab=='inst');
+  const w=$('#vkeySheetList');w.innerHTML='';
+  if(vkeySheetTab=='sets'){
+    const names=Object.keys(sets);
+    if(!names.length)w.innerHTML='<div class="none">セットがまだありません。<br>⚙ 設定 → セット管理で保存してください。</div>';
+    names.forEach(nm=>{const b=document.createElement('button');b.textContent=nm;
+      if(!vkeyFixed&&cfg.curSet==nm)b.className='cur';
+      b.onclick=()=>{closeVkeySheet();loadSet(nm);vkeyLo=null;renderVkey()};
+      w.append(b)});
+  }else{
+    VKEY_INST_ORDER.forEach(k=>{const b=document.createElement('button');b.textContent=TIMBRES[k];
+      if(vkeyFixed==k)b.className='cur';
+      b.onclick=()=>{vkeyFixed=k;vkeyLo=VKEY_INST_LO[k]??48;closeVkeySheet();renderVkey();
+        log('仮想鍵を「'+TIMBRES[k]+'」固定にしました')};
+      w.append(b)});
+  }
+}
+function closeVkeySheet(){$('#vkeySheet').hidden=true}
+$('#vkeySetBtn').onclick=()=>{vkeySheetTab=vkeyFixed?'inst':'sets';renderVkeySheet();$('#vkeySheet').hidden=false};
+$('#vkeyTabSets').onclick=()=>{vkeySheetTab='sets';renderVkeySheet()};
+$('#vkeyTabInst').onclick=()=>{vkeySheetTab='inst';renderVkeySheet()};
+$('#vkeySheetClose').onclick=closeVkeySheet;
+$('#vkeySheet').onclick=e=>{if(e.target.id=='vkeySheet')closeVkeySheet()};
 function showCat(cat){
   cfg.ui.setCat=cat;saveCfg();
   document.querySelectorAll('[data-cat]').forEach(el=>el.hidden=el.dataset.cat!=cat);
@@ -743,7 +795,10 @@ function paintScreenCfg(){
   $('#volCol').style.order=cfg.ui.volSide=='left'?-1:1;
   $('#bShift').style.order=cfg.ui.volSide=='left'?1:-1;
   $('#vkeySide').style.order=cfg.ui.volSide=='left'?-1:1;
-  $('#vkeyBoard').style.order=cfg.ui.volSide=='left'?1:-1;
+  $('#vkeyBoardWrap').style.order=cfg.ui.volSide=='left'?1:-1;
+  $('#vkeyBoardWrap').style.justifyContent=cfg.ui.volSide=='left'?'flex-end':'flex-start';
+  $('#vkeyWidth').value=(cfg.ui.vkeyWidth||100).toFixed(1);
+  $('#vkeyWidthR').value=cfg.ui.vkeyWidth||100;
   $('#vkeyRowsAuto').classList.toggle('on',!cfg.ui.vkeyRows);
   $('#vkeyRows2').classList.toggle('on',cfg.ui.vkeyRows==2);
   $('#vkeyRows3').classList.toggle('on',cfg.ui.vkeyRows==3);
@@ -752,6 +807,11 @@ function paintScreenCfg(){
   $('#winLo').value=cfg.ui.winLo;$('#winLoN').textContent=nName(cfg.ui.winLo);
   $('#winCount').value=cfg.ui.winCount;$('#pageSize').value=cfg.ui.pageSize||6;$('#chimeFade').value=cfg.ui.chimeFade??6;
 }
+function setVkeyWidth(v){v=Math.round(Math.min(100,Math.max(50,v||100))*10)/10;
+  cfg.ui.vkeyWidth=v;saveCfg();paintScreenCfg();
+  if(!$('#vkeyScreen').hidden)renderVkey()}
+$('#vkeyWidth').onchange=e=>setVkeyWidth(parseFloat(e.target.value));
+$('#vkeyWidthR').oninput=e=>setVkeyWidth(parseFloat(e.target.value));
 [['vkeyRowsAuto',0],['vkeyRows2',2],['vkeyRows3',3]].forEach(([id,v])=>$('#'+id).onclick=()=>{cfg.ui.vkeyRows=v;saveCfg();paintScreenCfg()});
 $('#volSideL').onclick=()=>{cfg.ui.volSide='left';saveCfg();paintScreenCfg()};
 $('#volSideR').onclick=()=>{cfg.ui.volSide='right';saveCfg();paintScreenCfg()};
@@ -763,12 +823,12 @@ $('#pageSize').onchange=e=>{cfg.ui.pageSize=Math.min(12,Math.max(2,+e.target.val
 $('#winCount').onchange=e=>{cfg.ui.winCount=Math.min(88,Math.max(8,+e.target.value||32));saveCfg();paintScreenCfg();drawStrip()};
 
 renderMainSets();paintScreenCfg();paintShift();showCat(cfg.ui.setCat||'map');
-function paintFull(){$('#bFull').textContent=document.fullscreenElement?'全画面を終了':'全画面'}
+function paintFull(){document.querySelectorAll('.fullBtn').forEach(b=>b.textContent=document.fullscreenElement?'全画面を終了':'全画面')}
 document.addEventListener('fullscreenchange',paintFull);paintFull();
-$('#bFull').onclick=async()=>{try{
+document.querySelectorAll('.fullBtn').forEach(b=>b.onclick=async()=>{try{
   if(document.fullscreenElement){await document.exitFullscreen()}
   else{await document.documentElement.requestFullscreen();try{await screen.orientation.lock('landscape')}catch(_){}}
- }catch(e){log('全画面にできません: '+e.message)}};
+ }catch(e){log('全画面にできません: '+e.message)}});
 </script>
 </body>
 </html>
