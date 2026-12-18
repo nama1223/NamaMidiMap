@@ -178,6 +178,7 @@ small{color:var(--dim)}
   <div class="r1"><span>音量スライダーの位置</span><button id="volSideL">左端</button><button id="volSideR">右端</button></div>
   <div class="r2"><span>SHIFTの方式</span><button id="shiftMomentary">押している間</button><button id="shiftToggle">スイッチ式</button><small>有効時はティンパニ単音⇄ロールが入れ替わります</small></div>
   <div class="r2"><span>一度に表示するセット数</span><input type="number" id="pageSize" min="2" max="12" value="6"><small>メイン画面では◀▶で切り替えます</small></div>
+  <div class="r2"><span>チャイムの余韻（秒）</span><input type="number" id="chimeFade" min="0" max="20" step="0.5" value="6"><small>発音からこの秒数でフェードアウト（0で無効）</small></div>
   <div class="r2"><span>鍵盤帯の窓</span><span>開始</span><input type="number" id="winLo" min="0" max="127" value="36"><span class="nn" id="winLoN"></span><span>鍵数</span><input type="number" id="winCount" min="8" max="88" value="32"><small>メイン画面の「窓表示」で使う範囲です</small></div>
 </div>
 </section>
@@ -195,7 +196,7 @@ let cfg=JSON.parse(localStorage.getItem('midimap_cfg')||'null')||null;
 if(!cfg||!Array.isArray(cfg.maps))cfg={cent:0,vol:80,a4:440,maps:[{on:true,timbre:'piano',lo:0,hi:127,tr:0}]};
 if(!cfg.a4)cfg.a4=440;
 cfg.vel=cfg.vel||{floor:20,ceil:110,curve:100,layers:[true,true,true]};
-cfg.ui=Object.assign({volSide:'right',shiftMode:'momentary',kbdMode:'all',winLo:36,winCount:32,setCat:'map',pageSize:6},cfg.ui||{});
+cfg.ui=Object.assign({volSide:'right',shiftMode:'momentary',kbdMode:'all',winLo:36,winCount:32,setCat:'map',pageSize:6,chimeFade:6},cfg.ui||{});
 let sets=JSON.parse(localStorage.getItem('midimap_sets')||'{}');
 const saveCfg=()=>localStorage.setItem('midimap_cfg',JSON.stringify(cfg));
 const saveSets=()=>localStorage.setItem('midimap_sets',JSON.stringify(sets));
@@ -278,6 +279,12 @@ function sampleVoiceOn(key,outNote,timbre,vel){
   const roll=kind=='rolls';
   if(roll){src.loop=true;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.01)}
   else g.gain.value=v;
+  if(set=='chime'&&(cfg.ui.chimeFade||0)>0){
+    const fade=cfg.ui.chimeFade,hold=Math.max(1,fade*0.45);
+    g.gain.setValueAtTime(v,t+hold);
+    g.gain.exponentialRampToValueAtTime(.0001,t+fade);
+    src.stop(t+fade+.1);
+  }
   src.start(t);
   const ent={src,g,sample:true,sus:roll?1:-1,rel:roll?.3:.1,ring:!roll};
   src.onended=()=>{if(voices.get(key)===ent)voices.delete(key)};
@@ -618,13 +625,14 @@ function paintScreenCfg(){
   $('#shiftMomentary').classList.toggle('on',cfg.ui.shiftMode!='toggle');
   $('#shiftToggle').classList.toggle('on',cfg.ui.shiftMode=='toggle');
   $('#winLo').value=cfg.ui.winLo;$('#winLoN').textContent=nName(cfg.ui.winLo);
-  $('#winCount').value=cfg.ui.winCount;$('#pageSize').value=cfg.ui.pageSize||6;
+  $('#winCount').value=cfg.ui.winCount;$('#pageSize').value=cfg.ui.pageSize||6;$('#chimeFade').value=cfg.ui.chimeFade??6;
 }
 $('#volSideL').onclick=()=>{cfg.ui.volSide='left';saveCfg();paintScreenCfg()};
 $('#volSideR').onclick=()=>{cfg.ui.volSide='right';saveCfg();paintScreenCfg()};
 $('#shiftMomentary').onclick=()=>{cfg.ui.shiftMode='momentary';saveCfg();paintScreenCfg();setShift(false)};
 $('#shiftToggle').onclick=()=>{cfg.ui.shiftMode='toggle';saveCfg();paintScreenCfg();setShift(false)};
 $('#winLo').onchange=e=>{cfg.ui.winLo=Math.min(127,Math.max(0,+e.target.value||0));saveCfg();paintScreenCfg();drawStrip()};
+$('#chimeFade').onchange=e=>{cfg.ui.chimeFade=Math.min(20,Math.max(0,+e.target.value||0));saveCfg()};
 $('#pageSize').onchange=e=>{cfg.ui.pageSize=Math.min(12,Math.max(2,+e.target.value||6));saveCfg();paintScreenCfg();renderMainSets()};
 $('#winCount').onchange=e=>{cfg.ui.winCount=Math.min(88,Math.max(8,+e.target.value||32));saveCfg();paintScreenCfg();drawStrip()};
 
