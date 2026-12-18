@@ -168,6 +168,7 @@ small{color:var(--dim)}
   <button data-catbtn="screen">画面・操作</button>
   <button data-catbtn="audio">音響</button>
   <button data-catbtn="conn">接続</button>
+  <button data-catbtn="qa">Q&A</button>
 </div>
 
 <section data-cat="conn">
@@ -242,6 +243,18 @@ small{color:var(--dim)}
   <div class="r2"><span>一度に表示するセット数</span><input type="number" id="pageSize" min="2" max="12" value="6"><small>メイン画面では◀▶で切り替えます</small></div>
   <div class="r2"><span>チャイムの余韻（秒）</span><input type="number" id="chimeFade" min="0" max="20" step="0.5" value="6"><small>発音からこの秒数でフェードアウト（0で無効）</small></div>
   <div class="r2"><span>鍵盤帯の窓</span><span>開始</span><input type="number" id="winLo" min="0" max="127" value="36"><span class="nn" id="winLoN"></span><span>鍵数</span><input type="number" id="winCount" min="8" max="88" value="32"><small>メイン画面の「窓表示」で使う範囲です</small></div>
+</div>
+</section>
+
+<section data-cat="qa" hidden>
+<h2>Q&A・注意書き</h2>
+<div class="card">
+  <p><b>Q. 画面下端付近のボタン（SHIFT等）を押さえても反応が遅れる</b></p>
+  <p>端末のジェスチャーナビゲーションがタッチを保留していることがあります。SHIFTを反対側（設定「画面・操作」の音量スライダー左右設定）に置く、画面を上下反転する、などで回避できる場合があります。端末固有の挙動で、タブレットでは起きない例を確認しています。</p>
+  <p><b>Q. アドレスバーが邪魔</b></p>
+  <p>各画面の「全画面」ボタンで消せます。横向き固定も試みます。</p>
+  <p><b>Q. 音が遅れる</b></p>
+  <p>Bluetooth接続は遅延が大きいので、演奏用途では有線接続がおすすめです。</p>
 </div>
 </section>
 </div>
@@ -705,6 +718,7 @@ document.querySelectorAll('[data-nav]').forEach(b=>b.onclick=()=>showScreen(b.da
 
 /* ---------- 仮想鍵 ---------- */
 let vkeyLo=null;
+const VKEY_INST_CENTER={timpani:54,timpaniroll:54,chime:66,bass:54,piano:60,organ:60,bell:72,pad:60};
 function vkeyOctPerRow(){return cfg.ui.vkeyOct?cfg.ui.vkeyOct:(isTabletLike()?2:1)}
 function vkeyLayout(){
   const on=cfg.maps.filter(m=>m.on);
@@ -715,9 +729,11 @@ function vkeyLayout(){
   const rows=cfg.ui.vkeyRows?cfg.ui.vkeyRows:Math.max(2,Math.min(3,Math.ceil(spanOct/oct)));
   const total=rows*per;
   if(vkeyLo==null){
-    vkeyLo=Math.floor(lo/12)*12;
-    /* 範囲が表示枠に収まるなら、はみ出さない位置へ寄せる */
-    if(hi-vkeyLo+1>total)vkeyLo=Math.floor((hi-total+1)/12)*12;
+    /* 初回表示は中央付近: 楽器固定時は実用音域の中心、マッピング時は範囲の中央（極端な範囲は実用域に丸める） */
+    let center;
+    if(vkeyFixed)center=VKEY_INST_CENTER[vkeyFixed]??60;
+    else{const elo=Math.max(lo,36),ehi=Math.min(hi,84);center=(elo<=ehi)?(elo+ehi)/2:(lo+hi)/2}
+    vkeyLo=Math.round((center-total/2)/12)*12;
     vkeyLo=Math.max(0,Math.min(127-total+1,vkeyLo));
   }
   vkeyLo=Math.max(0,Math.min(127-total+1,vkeyLo));
@@ -801,7 +817,7 @@ function renderVkeySheet(){
   }else{
     VKEY_INST_ORDER.forEach(k=>{const b=document.createElement('button');b.textContent=TIMBRES[k];
       if(vkeyFixed==k)b.className='cur';
-      b.onclick=()=>{vkeyFixed=k;vkeyLo=VKEY_INST_LO[k]??48;closeVkeySheet();renderVkey();
+      b.onclick=()=>{vkeyFixed=k;vkeyLo=null;closeVkeySheet();renderVkey();
         log('仮想鍵を「'+TIMBRES[k]+'」固定にしました')};
       w.append(b)});
   }
