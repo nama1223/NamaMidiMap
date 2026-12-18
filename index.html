@@ -66,6 +66,25 @@ small{color:var(--dim)}
 #kbdModeRow{display:flex;gap:6px;align-items:center}
 #kbdModeRow button{padding:3px 14px;font-size:12px;border-radius:14px}
 #kbdModeRow .rng{color:var(--dim);font-size:12px}
+/* ---------- 仮想鍵画面 ---------- */
+#vkeyScreen{display:flex;flex-direction:column;height:100dvh;padding:8px 10px calc(8px + env(safe-area-inset-bottom));gap:8px}
+#vkeyHead{display:flex;align-items:center;gap:10px}
+#vkeyHead .ttl{font-weight:700;font-size:16px}
+#vkeyHead .rng{color:var(--dim);font-size:13px}
+#vkeyMid{flex:1;display:flex;gap:10px;min-height:0}
+#vkeyBoard{flex:1;display:grid;background:#0c0e11;border:1px solid var(--ln);border-radius:10px;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;min-width:0}
+.vkRow{position:relative;border-bottom:1px solid #444}
+.vkRow:last-child{border-bottom:none}
+.vkKey{position:absolute;top:0;bottom:0;border-right:1px solid #888;cursor:pointer}
+.vkKey.black{bottom:38%;border:1px solid #000;border-radius:0 0 5px 5px;z-index:2}
+.vkKey.hit{filter:brightness(1.55);box-shadow:inset 0 0 0 3px #fff}
+.vkKey .lb{position:absolute;left:4px;bottom:3px;font-size:12px;font-weight:700;color:#333;pointer-events:none}
+#vkeySide{flex:0 0 64px;display:flex;flex-direction:column;align-items:center;gap:4px}
+#vkeySide b{font-size:18px}
+#volVkey{writing-mode:vertical-lr;direction:rtl;flex:1;width:56px;min-height:0}
+#bShiftV{flex:0 0 96px;width:64px;border-radius:14px;border:2px solid var(--ln);font-size:16px;font-weight:700;padding:6px 2px;touch-action:none;user-select:none;-webkit-user-select:none}
+#bShiftV small{display:block;font-size:11px;font-weight:600;margin-top:2px}
+#bShiftV.on{background:#e0a458;color:#2a1a05;border-color:#e0a458}
 /* ---------- 設定画面 ---------- */
 #settingsScreen{padding:10px 12px calc(14px + env(safe-area-inset-bottom));max-width:860px;margin:0 auto}
 #catNav{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
@@ -81,6 +100,7 @@ small{color:var(--dim)}
     <button class="ind" id="indMidi"><span class="dot" id="dMidiM"></span>MIDI</button>
     <span style="flex:1"></span>
     <button id="bFull">全画面</button>
+    <button id="bVkey">仮想鍵</button>
     <button id="bSettings">⚙ 設定</button>
   </div>
   <div id="mainMid">
@@ -96,6 +116,22 @@ small{color:var(--dim)}
         <span class="rng" id="kbdRange"></span>
       </div>
     </div>
+  </div>
+</div>
+
+<div id="vkeyScreen" hidden>
+  <div id="vkeyHead">
+    <button id="bBackMainV">← メイン画面へ</button>
+    <span class="ttl">仮想鍵</span>
+    <span class="rng" id="vkeySet"></span>
+    <span style="flex:1"></span>
+    <button id="vkeyOctDn">◀ 低い方</button>
+    <span class="rng" id="vkeyRange"></span>
+    <button id="vkeyOctUp">高い方 ▶</button>
+  </div>
+  <div id="vkeyMid">
+    <div id="vkeyBoard"></div>
+    <div id="vkeySide"><b id="volVkeyV">80</b><input type="range" id="volVkey" min="0" max="100" value="80"><small>音量</small><button id="bShiftV">SHIFT<small id="shiftStV">OFF</small></button></div>
   </div>
 </div>
 
@@ -177,6 +213,7 @@ small{color:var(--dim)}
 <div class="card">
   <div class="r1"><span>音量スライダーの位置</span><button id="volSideL">左端</button><button id="volSideR">右端</button></div>
   <div class="r2"><span>SHIFTの方式</span><button id="shiftMomentary">押している間</button><button id="shiftToggle">スイッチ式</button><small>有効時はティンパニ単音⇄ロールが入れ替わります。押した瞬間に、鳴っているチャイム・ティンパニ単音が止まります</small></div>
+  <div class="r2"><span>仮想鍵の段数</span><button id="vkeyRowsAuto">自動</button><button id="vkeyRows2">2段</button><button id="vkeyRows3">3段</button><small>自動はマッピングの範囲から決まります</small></div>
   <div class="r2"><span>一度に表示するセット数</span><input type="number" id="pageSize" min="2" max="12" value="6"><small>メイン画面では◀▶で切り替えます</small></div>
   <div class="r2"><span>チャイムの余韻（秒）</span><input type="number" id="chimeFade" min="0" max="20" step="0.5" value="6"><small>発音からこの秒数でフェードアウト（0で無効）</small></div>
   <div class="r2"><span>鍵盤帯の窓</span><span>開始</span><input type="number" id="winLo" min="0" max="127" value="36"><span class="nn" id="winLoN"></span><span>鍵数</span><input type="number" id="winCount" min="8" max="88" value="32"><small>メイン画面の「窓表示」で使う範囲です</small></div>
@@ -196,7 +233,7 @@ let cfg=JSON.parse(localStorage.getItem('midimap_cfg')||'null')||null;
 if(!cfg||!Array.isArray(cfg.maps))cfg={cent:0,vol:80,a4:440,maps:[{on:true,timbre:'piano',lo:0,hi:127,tr:0}]};
 if(!cfg.a4)cfg.a4=440;
 cfg.vel=cfg.vel||{floor:20,ceil:110,curve:100,layers:[true,true,true]};
-cfg.ui=Object.assign({volSide:'right',shiftMode:'momentary',kbdMode:'all',winLo:36,winCount:32,setCat:'map',pageSize:6,chimeFade:6},cfg.ui||{});
+cfg.ui=Object.assign({volSide:'right',shiftMode:'momentary',kbdMode:'all',winLo:36,winCount:32,setCat:'map',pageSize:6,chimeFade:6,vkeyRows:0},cfg.ui||{});
 let sets=JSON.parse(localStorage.getItem('midimap_sets')||'{}');
 const saveCfg=()=>localStorage.setItem('midimap_cfg',JSON.stringify(cfg));
 const saveSets=()=>localStorage.setItem('midimap_sets',JSON.stringify(sets));
@@ -354,11 +391,11 @@ function noteOn(note,vel,src){
   const r=resolve(note);
   if(r&&shiftOn){if(r.timbre=='timpani')r.timbre='timpaniroll';else if(r.timbre=='timpaniroll')r.timbre='timpani'}
   log(src+' ノートON '+nName(note)+'('+note+') vel'+vel+(r?' → '+TIMBRES[r.timbre]+' '+nName(r.out)+'('+r.out+')':' → 対応なし'));
-  if(r){voiceOn(note+'@'+r.i,r.out,r.timbre,vel);kbdHit(note,true);stripHit(note,true)}
+  if(r){voiceOn(note+'@'+r.i,r.out,r.timbre,vel);kbdHit(note,true);stripHit(note,true);vkeyHit(note,true)}
 }
 function noteOff(note,src){
   for(let i=0;i<cfg.maps.length;i++)voiceOff(note+'@'+i);
-  kbdHit(note,false);stripHit(note,false);
+  kbdHit(note,false);stripHit(note,false);vkeyHit(note,false);
 }
 function log(msg){$('#log').textContent=msg}
 
@@ -465,14 +502,15 @@ function renderMaps(){
 $('#bAddMap').onclick=()=>{cfg.maps.push({on:true,timbre:'organ',lo:60,hi:72,tr:0});saveCfg();renderMaps();drawStrip()};
 
 /* ---------- 全体設定UI ---------- */
-function syncGlobalUI(){$('#vol').value=cfg.vol;$('#volV').textContent=cfg.vol;$('#volMain').value=cfg.vol;$('#volMainV').textContent=cfg.vol;$('#cent').value=cfg.cent;$('#centV').textContent=cfg.cent;
+function syncGlobalUI(){$('#vol').value=cfg.vol;$('#volV').textContent=cfg.vol;$('#volMain').value=cfg.vol;$('#volMainV').textContent=cfg.vol;$('#volVkey').value=cfg.vol;$('#volVkeyV').textContent=cfg.vol;$('#cent').value=cfg.cent;$('#centV').textContent=cfg.cent;
  $('#a4').value=cfg.a4||440;const _c=1200*Math.log2((cfg.a4||440)/440);$('#a4c').textContent='440Hz比 '+(_c>0?'+':'')+_c.toFixed(1)+' セント';
  if(master)master.gain.value=cfg.vol/100}
 $('#a4').onchange=e=>{let v=parseFloat(e.target.value);if(!(v>=415&&v<=466))v=440;cfg.a4=v;saveCfg();syncGlobalUI();log('基準ピッチを A='+v+'Hz にしました')};
 $('#bA440').onclick=()=>{cfg.a4=440;saveCfg();syncGlobalUI()};
-function setVol(v){cfg.vol=v;$('#vol').value=v;$('#volV').textContent=v;$('#volMain').value=v;$('#volMainV').textContent=v;if(master)master.gain.value=v/100;saveCfg()}
+function setVol(v){cfg.vol=v;$('#vol').value=v;$('#volV').textContent=v;$('#volMain').value=v;$('#volMainV').textContent=v;$('#volVkey').value=v;$('#volVkeyV').textContent=v;if(master)master.gain.value=v/100;saveCfg()}
 $('#vol').oninput=e=>setVol(+e.target.value);
 $('#volMain').oninput=e=>setVol(+e.target.value);
+$('#volVkey').oninput=e=>setVol(+e.target.value);
 $('#cent').oninput=e=>{cfg.cent=+e.target.value;$('#centV').textContent=cfg.cent;saveCfg()};
 $('#bCent0').onclick=()=>{cfg.cent=0;$('#cent').value=0;$('#centV').textContent='0';saveCfg()};
 
@@ -584,6 +622,8 @@ function drawStrip(){
   $('#kbdWin').classList.toggle('on',cfg.ui.kbdMode=='win');
 }
 function stripHit(note,on){const el=stripEls[note];if(el)el.classList.toggle('hit',on)}
+const vkeyEls={};
+function vkeyHit(note,on){const el=vkeyEls[note];if(el)el.classList.toggle('hit',on)}
 $('#kbdAll').onclick=()=>{cfg.ui.kbdMode='all';saveCfg();drawStrip()};
 $('#kbdWin').onclick=()=>{cfg.ui.kbdMode='win';saveCfg();drawStrip()};
 (function(){const el=$('#kbdStrip');
@@ -593,29 +633,102 @@ $('#kbdWin').onclick=()=>{cfg.ui.kbdMode='win';saveCfg();drawStrip()};
 })();
 function paintShift(){
   $('#bShift').classList.toggle('on',shiftOn);
-  $('#shiftSt').textContent=shiftOn?'ON（ロール⇄単音）':'OFF';
+  $('#bShiftV').classList.toggle('on',shiftOn);
+  const t=shiftOn?'ON（ロール⇄単音）':'OFF';
+  $('#shiftSt').textContent=t;$('#shiftStV').textContent=t;
   drawStrip();
+  if(!$('#vkeyScreen').hidden)renderVkey();
 }
 function setShift(on){if(shiftOn==on)return;shiftOn=on;paintShift()}
 function dampRinging(){/* ダンパー: SHIFTを押した瞬間に、鳴り続けている音を止める（ON/OFFどちらの押し方でも） */
   for(const [k,vc] of [...voices])if(vc.ring||vc.dampable)voiceOff(k,'damper');
 }
-(function(){const b=$('#bShift');let pid=null;
+function bindShift(b){let pid=null;
   b.onpointerdown=e=>{e.preventDefault();pid=e.pointerId;try{b.setPointerCapture(pid)}catch(_){}dampRinging();if(cfg.ui.shiftMode=='toggle')setShift(!shiftOn);else setShift(true)};
   const off=e=>{if(e.pointerId!==pid)return;pid=null;if(cfg.ui.shiftMode!='toggle')setShift(false)};
   b.onpointerup=off;b.onpointercancel=off;
   b.oncontextmenu=e=>e.preventDefault();
-})();
+}
+bindShift($('#bShift'));bindShift($('#bShiftV'));
 $('#indAudio').onclick=()=>startAudio().catch(e=>log('音声エラー: '+e.message));
 $('#indMidi').onclick=connectMidi;
 
 /* ---------- 画面切替・設定カテゴリ ---------- */
-function showScreen(main){
-  $('#mainScreen').hidden=!main;$('#settingsScreen').hidden=main;
-  if(main){renderMainSets();drawStrip()}
+function showScreen(which){
+  $('#mainScreen').hidden=which!='main';
+  $('#settingsScreen').hidden=which!='settings';
+  $('#vkeyScreen').hidden=which!='vkey';
+  if(which=='main'){renderMainSets();drawStrip()}
+  if(which=='vkey'){if(!AC)startAudio().catch(e=>log('音声エラー: '+e.message));renderVkey()}
 }
-$('#bSettings').onclick=()=>showScreen(false);
-$('#bBackMain').onclick=()=>showScreen(true);
+$('#bSettings').onclick=()=>showScreen('settings');
+$('#bBackMain').onclick=()=>showScreen('main');
+$('#bVkey').onclick=()=>showScreen('vkey');
+$('#bBackMainV').onclick=()=>showScreen('main');
+
+/* ---------- 仮想鍵 ---------- */
+let vkeyLo=null;
+function vkeyLayout(){
+  const on=cfg.maps.filter(m=>m.on);
+  let lo=on.length?Math.min(...on.map(m=>m.lo)):48;
+  let hi=on.length?Math.max(...on.map(m=>m.hi)):72;
+  const spanOct=Math.floor(hi/12)-Math.floor(lo/12)+1;
+  const rows=cfg.ui.vkeyRows?cfg.ui.vkeyRows:Math.max(2,Math.min(3,spanOct));
+  if(vkeyLo==null){
+    vkeyLo=Math.floor(lo/12)*12;
+    /* 範囲が段数に収まるなら、はみ出さない位置へ寄せる */
+    if(hi-vkeyLo+1>rows*12)vkeyLo=Math.floor((hi-rows*12+1)/12)*12;
+    vkeyLo=Math.max(0,Math.min(127-rows*12+1,vkeyLo));
+  }
+  return{rows,lo:vkeyLo,hi:Math.min(127,vkeyLo+rows*12-1)};
+}
+function renderVkey(){
+  const board=$('#vkeyBoard');board.innerHTML='';
+  for(const k in vkeyEls)delete vkeyEls[k];
+  const{rows,lo,hi}=vkeyLayout();
+  board.style.gridTemplateRows='repeat('+rows+',1fr)';
+  $('#vkeyRange').textContent=nName(lo)+' 〜 '+nName(hi);
+  $('#vkeySet').textContent=cfg.curSet?('セット：'+cfg.curSet):'';
+  $('#vkeyOctDn').disabled=lo<=0;
+  $('#vkeyOctUp').disabled=hi>=127;
+  for(let r=rows-1;r>=0;r--){ /* 上の段ほど高い音 */
+    const rowLo=lo+r*12,row=document.createElement('div');row.className='vkRow';
+    const whites=[];for(let n=rowLo;n<rowLo+12&&n<=127;n++)if(!NN[n%12].includes('#'))whites.push(n);
+    const ww=100/7;
+    whites.forEach(n=>{
+      const d=document.createElement('div');d.className='vkKey';d.dataset.n=n;
+      const wi=[0,2,4,5,7,9,11].indexOf(n%12);
+      d.style.left=(wi*ww)+'%';d.style.width=ww+'%';
+      const res=resolve(n);let t=res?res.timbre:null;
+      if(t&&shiftOn){if(t=='timpani')t='timpaniroll';else if(t=='timpaniroll')t='timpani'}
+      d.style.background=t?('color-mix(in srgb,'+FAM[t]+' 38%,#f2f2ee)'):'#c9ccd1';
+      if(n%12==0)d.innerHTML='<span class="lb">'+nName(n)+'</span>';
+      row.append(d);vkeyEls[n]=d;
+    });
+    for(let n=rowLo;n<rowLo+12&&n<=127;n++){
+      if(!NN[n%12].includes('#'))continue;
+      const wi=[0,2,4,5,7,9,11].indexOf((n-1)%12);
+      const d=document.createElement('div');d.className='vkKey black';d.dataset.n=n;
+      d.style.left=((wi+0.68)*ww)+'%';d.style.width=(ww*0.64)+'%';
+      const res=resolve(n);let t=res?res.timbre:null;
+      if(t&&shiftOn){if(t=='timpani')t='timpaniroll';else if(t=='timpaniroll')t='timpani'}
+      d.style.background=t?('color-mix(in srgb,'+FAM[t]+' 55%,#101216)'):'#3a3f47';
+      row.append(d);vkeyEls[n]=d;
+    }
+    board.append(row);
+  }
+}
+(function(){const board=$('#vkeyBoard');const held=new Map();
+  board.onpointerdown=e=>{const d=e.target.closest('[data-n]');if(!d)return;e.preventDefault();
+    try{board.setPointerCapture(e.pointerId)}catch(_){}
+    const n=+d.dataset.n;held.set(e.pointerId,n);
+    if(!AC)startAudio();noteOn(n,100,'仮想鍵');vkeyHit(n,true)};
+  const up=e=>{const n=held.get(e.pointerId);if(n==null)return;held.delete(e.pointerId);noteOff(n,'仮想鍵')};
+  board.onpointerup=up;board.onpointercancel=up;
+  board.oncontextmenu=e=>e.preventDefault();
+})();
+$('#vkeyOctDn').onclick=()=>{const{lo}=vkeyLayout();vkeyLo=Math.max(0,lo-12);renderVkey()};
+$('#vkeyOctUp').onclick=()=>{const{rows,lo}=vkeyLayout();vkeyLo=Math.min(127-rows*12+1,lo+12);renderVkey()};
 function showCat(cat){
   cfg.ui.setCat=cat;saveCfg();
   document.querySelectorAll('[data-cat]').forEach(el=>el.hidden=el.dataset.cat!=cat);
@@ -629,11 +742,17 @@ function paintScreenCfg(){
   $('#volSideR').classList.toggle('on',cfg.ui.volSide!='left');
   $('#volCol').style.order=cfg.ui.volSide=='left'?-1:1;
   $('#bShift').style.order=cfg.ui.volSide=='left'?1:-1;
+  $('#vkeySide').style.order=cfg.ui.volSide=='left'?-1:1;
+  $('#vkeyBoard').style.order=cfg.ui.volSide=='left'?1:-1;
+  $('#vkeyRowsAuto').classList.toggle('on',!cfg.ui.vkeyRows);
+  $('#vkeyRows2').classList.toggle('on',cfg.ui.vkeyRows==2);
+  $('#vkeyRows3').classList.toggle('on',cfg.ui.vkeyRows==3);
   $('#shiftMomentary').classList.toggle('on',cfg.ui.shiftMode!='toggle');
   $('#shiftToggle').classList.toggle('on',cfg.ui.shiftMode=='toggle');
   $('#winLo').value=cfg.ui.winLo;$('#winLoN').textContent=nName(cfg.ui.winLo);
   $('#winCount').value=cfg.ui.winCount;$('#pageSize').value=cfg.ui.pageSize||6;$('#chimeFade').value=cfg.ui.chimeFade??6;
 }
+[['vkeyRowsAuto',0],['vkeyRows2',2],['vkeyRows3',3]].forEach(([id,v])=>$('#'+id).onclick=()=>{cfg.ui.vkeyRows=v;saveCfg();paintScreenCfg()});
 $('#volSideL').onclick=()=>{cfg.ui.volSide='left';saveCfg();paintScreenCfg()};
 $('#volSideR').onclick=()=>{cfg.ui.volSide='right';saveCfg();paintScreenCfg()};
 $('#shiftMomentary').onclick=()=>{cfg.ui.shiftMode='momentary';saveCfg();paintScreenCfg();setShift(false)};
