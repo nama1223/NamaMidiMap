@@ -307,7 +307,7 @@ $('#bAudio').onclick=()=>startAudio().catch(e=>log('音声エラー: '+e.message
 
 /* ---------- 実音源（ティンパニ: VSCO 2 CE / チャイム: VCSL、いずれもCC0） ---------- */
 const SAMP_SETS={timpani:'samples/timpani/',chime:'samples/chime/'};
-let sampMan={},sampBufs={},sampLoading=null,sampRR=0;
+let sampMan={},sampBufs={},sampGain={},sampLoading=null,sampRR=0;
 function loadSamples(){
   if(sampLoading)return sampLoading;
   sampLoading=(async()=>{
@@ -324,6 +324,19 @@ function loadSamples(){
           const ab=await(await fetch(SAMP_SETS[set]+f)).arrayBuffer();
           sampBufs[set+'/'+f]=await AC.decodeAudioData(ab);n++;
         }));
+        /* 同じ層のrr間音量差を均す補正ゲイン（冒頭1.5秒RMSの幾何平均へ寄せる） */
+        for(const grpName of['hits','rolls']){const grp=man[grpName];if(!grp)continue;
+          for(const k in grp)for(const L of grp[k].layers){
+            const fs=(L.files||[L.file]).filter(f=>sampBufs[set+'/'+f]);
+            if(fs.length<2)continue;
+            const rms=fs.map(f=>{const buf=sampBufs[set+'/'+f],len=Math.min(buf.length,Math.floor(buf.sampleRate*1.5));
+              let sum=0,cnt=0;
+              for(let ch=0;ch<buf.numberOfChannels;ch++){const d=buf.getChannelData(ch);
+                for(let i=0;i<len;i+=4){sum+=d[i]*d[i];cnt++}}
+              return Math.sqrt(sum/Math.max(1,cnt))});
+            const target=Math.exp(rms.reduce((a,r)=>a+Math.log(Math.max(r,1e-6)),0)/rms.length);
+            fs.forEach((f,i)=>{sampGain[set+'/'+f]=Math.min(2.5,Math.max(.4,target/Math.max(rms[i],1e-6)))});
+          }}
         log(set+'音源の読み込み完了（'+n+'ファイル）');
       }catch(e){log(set+'音源の読み込みに失敗: '+e.message+'（シンセ音で代用します）')}
     }
@@ -353,10 +366,11 @@ function sampleVoiceOn(key,outNote,timbre,vel){
   const p=pickSample(set,kind,outNote,vel);
   if(!p)return false;
   const files=p.L.files||[p.L.file];
-  const buf=sampBufs[set+'/'+files[(sampRR++)%files.length]];
+  const file=files[(sampRR++)%files.length];
+  const buf=sampBufs[set+'/'+file];
   if(!buf)return false;
   voiceOff(key,true);
-  const t=AC.currentTime,g=AC.createGain(),v=Math.max(.05,Math.pow(vel/127,1.4));
+  const t=AC.currentTime,g=AC.createGain(),v=Math.max(.05,Math.pow(vel/127,1.4))*(sampGain[set+'/'+file]||1);
   g.connect(master);
   const src=AC.createBufferSource();src.buffer=buf;
   src.detune.value=(outNote-p.kc)*100+(cfg.cent||0)+1200*Math.log2((cfg.a4||440)/440);
@@ -371,7 +385,7 @@ function sampleVoiceOn(key,outNote,timbre,vel){
     g.gain.exponentialRampToValueAtTime(.0001,t+fade);
     src.stop(t+fade+.1);
   }
-  const ent={src,g,sample:true,sus:roll?1:-1,rel:roll?.3:.1,ring:!roll,v};
+  const ent={src,g,sample:true,sus:roll?1:-1,rel:roll?.3:.1,ring:!roll,v,timbre};
   src.onended=()=>{if(voices.get(key)===ent)voices.delete(key)};
   voices.set(key,ent);
   return true;
@@ -422,7 +436,7 @@ function voiceOff(key,now){
       if(now=='damper'){ /* 押さえた瞬間に大幅減衰、残った余韻が0.5〜1秒で消える */
         const cur=vc.g.gain.value;
         vc.g.gain.setValueAtTime(cur,t);
-        vc.g.gain.exponentialRampToValueAtTime(Math.max(.0001,cur*.15),t+.06);
+        vc.g.gain.exponentialRampToValueAtTime(Math.max(.0001,cur*(vc.timbre=='timpani'?.30:.15)),t+.06);
         vc.g.gain.exponentialRampToValueAtTime(.0001,t+.85);
         vc.src.stop(t+.95)}
       else if(now){vc.g.gain.setTargetAtTime(0,t,.015);vc.src.stop(t+.08)}
