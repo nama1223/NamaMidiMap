@@ -592,7 +592,10 @@ function paintShift(){
   $('#shiftSt').textContent=shiftOn?'ON（ロール⇄単音）':'OFF';
   drawStrip();
 }
-function setShift(on){if(shiftOn==on)return;shiftOn=on;paintShift()}
+function setShift(on){if(shiftOn==on)return;shiftOn=on;paintShift();
+  if(on){/* ダンパー: 鳴り続けている音を止める */
+    for(const [k,vc] of [...voices])if(vc.ring)voiceOff(k,true);
+  }}
 (function(){const b=$('#bShift');let pid=null;
   b.onpointerdown=e=>{e.preventDefault();pid=e.pointerId;try{b.setPointerCapture(pid)}catch(_){}if(cfg.ui.shiftMode=='toggle')setShift(!shiftOn);else setShift(true)};
   const off=e=>{if(e.pointerId!==pid)return;pid=null;if(cfg.ui.shiftMode!='toggle')setShift(false)};
