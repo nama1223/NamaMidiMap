@@ -463,7 +463,7 @@ function noteOn(note,vel,src){
   const r=(src=='仮想鍵'&&vkeyFixed)?{i:'fixed',out:note,timbre:vkeyFixed}:resolve(note);
   if(r&&shiftOn){if(r.timbre=='timpani')r.timbre='timpaniroll';else if(r.timbre=='timpaniroll')r.timbre='timpani'}
   log(src+' ノートON '+nName(note)+'('+note+') vel'+vel+(r?' → '+TIMBRES[r.timbre]+' '+nName(r.out)+'('+r.out+')':' → 対応なし'));
-  if(r){voiceOn(note+'@'+r.i,r.out,r.timbre,vel,src=='仮想鍵');kbdHit(note,true);stripHit(note,true);vkeyHit(note,true)}
+  if(r){voiceOn(note+'@'+r.i,r.out,r.timbre,vel,src!='MIDI') /* 画面タップ（固定ベロシティ）はテイク固定、外部キーボードのみ交互 */;kbdHit(note,true);stripHit(note,true);vkeyHit(note,true)}
 }
 function noteOff(note,src){
   for(let i=0;i<cfg.maps.length;i++)voiceOff(note+'@'+i);
