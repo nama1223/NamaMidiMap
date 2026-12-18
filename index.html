@@ -360,13 +360,13 @@ function pickSample(set,kind,note,vel){
   }
   return{kc:best.kc,L};
 }
-function sampleVoiceOn(key,outNote,timbre,vel){
+function sampleVoiceOn(key,outNote,timbre,vel,fixedTake){
   const set=timbre=='chime'?'chime':'timpani';
   const kind=timbre=='timpaniroll'?'rolls':'hits';
   const p=pickSample(set,kind,outNote,vel);
   if(!p)return false;
   const files=p.L.files||[p.L.file];
-  const file=files[(sampRR++)%files.length];
+  const file=fixedTake?files[0]:files[(sampRR++)%files.length]; /* 仮想鍵はテイク固定 */
   const buf=sampBufs[set+'/'+file];
   if(!buf)return false;
   voiceOff(key,true);
@@ -393,12 +393,12 @@ function sampleVoiceOn(key,outNote,timbre,vel){
 
 /* 音色ごとの発音。voices は (入力ノート@マップ番号) 単位で管理 */
 const voices=new Map();
-function voiceOn(key,outNote,timbre,vel){
+function voiceOn(key,outNote,timbre,vel,fixedTake){
   if(!AC)return;
   vel=Math.round(cfg.vel.floor+(cfg.vel.ceil-cfg.vel.floor)*Math.pow(vel/127,cfg.vel.curve/100));
   let dampable=false;
   if(timbre=='timpani'||timbre=='timpaniroll'||timbre=='chime'){
-    if(sampleVoiceOn(key,outNote,timbre,vel))return;
+    if(sampleVoiceOn(key,outNote,timbre,vel,fixedTake))return;
     loadSamples();
     dampable=timbre!='timpaniroll'; /* 代用音でもSHIFT止音の対象にする（ロールは除く） */
     timbre='bell'; /* 読み込み前・失敗時はシンセで代用 */
@@ -463,7 +463,7 @@ function noteOn(note,vel,src){
   const r=(src=='仮想鍵'&&vkeyFixed)?{i:'fixed',out:note,timbre:vkeyFixed}:resolve(note);
   if(r&&shiftOn){if(r.timbre=='timpani')r.timbre='timpaniroll';else if(r.timbre=='timpaniroll')r.timbre='timpani'}
   log(src+' ノートON '+nName(note)+'('+note+') vel'+vel+(r?' → '+TIMBRES[r.timbre]+' '+nName(r.out)+'('+r.out+')':' → 対応なし'));
-  if(r){voiceOn(note+'@'+r.i,r.out,r.timbre,vel);kbdHit(note,true);stripHit(note,true);vkeyHit(note,true)}
+  if(r){voiceOn(note+'@'+r.i,r.out,r.timbre,vel,src=='仮想鍵');kbdHit(note,true);stripHit(note,true);vkeyHit(note,true)}
 }
 function noteOff(note,src){
   for(let i=0;i<cfg.maps.length;i++)voiceOff(note+'@'+i);
