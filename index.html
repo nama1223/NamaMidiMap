@@ -692,13 +692,15 @@ function setShift(on){if(shiftOn==on)return;shiftOn=on;paintShift()}
 function dampRinging(){/* ダンパー: SHIFTを押した瞬間に、鳴り続けている音を止める（ON/OFFどちらの押し方でも） */
   for(const [k,vc] of [...voices])if(vc.ring||vc.dampable)voiceOff(k,'damper');
 }
-function bindShift(b){let pid=null,tid=null;
-  const dn=()=>{dampRinging();if(cfg.ui.shiftMode=='toggle')setShift(!shiftOn);else setShift(true)};
-  b.onpointerdown=e=>{if(tid!==null)return;e.preventDefault();pid=e.pointerId;try{b.setPointerCapture(pid)}catch(_){}dn()};
+function bindShift(b){let pid=null,tid=null,down=false;
+  /* pointerdownとtouchstartは同じ押下で両方来る（pointerdownが先）ので、1回の押下では1回だけ効かせる */
+  const dn=()=>{if(down)return;down=true;dampRinging();if(cfg.ui.shiftMode=='toggle')setShift(!shiftOn);else setShift(true)};
+  const up=()=>{down=false;if(cfg.ui.shiftMode!='toggle')setShift(false)};
+  b.onpointerdown=e=>{e.preventDefault();pid=e.pointerId;try{b.setPointerCapture(pid)}catch(_){}dn()};
   b.addEventListener('touchstart',e=>{e.preventDefault();tid=e.changedTouches[0].identifier;dn()},{passive:false});
-  const off=e=>{if(e.pointerId!==pid)return;pid=null;if(cfg.ui.shiftMode!='toggle')setShift(false)};
+  const off=e=>{if(e.pointerId!==pid)return;pid=null;up()};
   b.onpointerup=off;b.onpointercancel=off;
-  const toff=e=>{for(const t of e.changedTouches)if(t.identifier===tid){tid=null;if(cfg.ui.shiftMode!='toggle')setShift(false)}};
+  const toff=e=>{for(const t of e.changedTouches)if(t.identifier===tid){tid=null;up()}};
   b.addEventListener('touchend',toff);b.addEventListener('touchcancel',toff);
   b.oncontextmenu=e=>e.preventDefault();
 }
