@@ -371,7 +371,7 @@ function sampleVoiceOn(key,outNote,timbre,vel){
     g.gain.exponentialRampToValueAtTime(.0001,t+fade);
     src.stop(t+fade+.1);
   }
-  const ent={src,g,sample:true,sus:roll?1:-1,rel:roll?.3:.1,ring:!roll};
+  const ent={src,g,sample:true,sus:roll?1:-1,rel:roll?.3:.1,ring:!roll,v};
   src.onended=()=>{if(voices.get(key)===ent)voices.delete(key)};
   voices.set(key,ent);
   return true;
@@ -419,11 +419,21 @@ function voiceOff(key,now){
   try{
     if(vc.sample){
       vc.g.gain.cancelScheduledValues(t);
-      if(now=='damper'){vc.g.gain.setTargetAtTime(0,t,.03);vc.src.stop(t+.16)} /* ダンパーはクリックを避けて少し緩やかに */
+      if(now=='damper'){ /* 押さえた瞬間に大幅減衰、残った余韻が0.5〜1秒で消える */
+        const cur=vc.g.gain.value;
+        vc.g.gain.setValueAtTime(cur,t);
+        vc.g.gain.exponentialRampToValueAtTime(Math.max(.0001,cur*.08),t+.06);
+        vc.g.gain.exponentialRampToValueAtTime(.0001,t+.85);
+        vc.src.stop(t+.95)}
       else if(now){vc.g.gain.setTargetAtTime(0,t,.015);vc.src.stop(t+.08)}
       else{vc.g.gain.setTargetAtTime(0,t,vc.rel/3);vc.src.stop(t+vc.rel+.15)}
     }
-    else if(now=='damper'){vc.g.gain.cancelScheduledValues(t);vc.g.gain.setTargetAtTime(0,t,.03);vc.oscs.forEach(o=>o.stop(t+.16))}
+    else if(now=='damper'){vc.g.gain.cancelScheduledValues(t);
+      const cur=vc.g.gain.value;
+      vc.g.gain.setValueAtTime(cur,t);
+      vc.g.gain.exponentialRampToValueAtTime(Math.max(.0001,cur*.08),t+.06);
+      vc.g.gain.exponentialRampToValueAtTime(.0001,t+.85);
+      vc.oscs.forEach(o=>o.stop(t+.95))}
     else if(now){vc.g.gain.cancelScheduledValues(t);vc.g.gain.setTargetAtTime(0,t,.015);vc.oscs.forEach(o=>o.stop(t+.08))}
     else{vc.g.gain.cancelScheduledValues(t);vc.g.gain.setTargetAtTime(0,t,vc.rel/3);vc.oscs.forEach(o=>o.stop(t+vc.rel+.15))}
   }catch(e){}
