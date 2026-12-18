@@ -55,7 +55,8 @@ small{color:var(--dim)}
 #volCol b{font-size:18px}
 #volMain{writing-mode:vertical-lr;direction:rtl;flex:1;width:56px;min-height:0}
 #mainBottom{display:flex;gap:10px;align-items:stretch}
-#bShift{flex:0 0 22%;min-width:130px;border-radius:16px;border:2px solid var(--ln);font-size:20px;font-weight:700;padding:10px 4px;touch-action:none;user-select:none;-webkit-user-select:none}
+#bShift{flex:0 0 22%;min-width:130px;border-radius:16px;border:2px solid var(--ln);font-size:20px;font-weight:700;padding:10px 4px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#bShift small,#bShiftV small{pointer-events:none}
 #bShift small{display:block;font-size:13px;font-weight:600;margin-top:2px}
 #bShift.on{background:#e0a458;color:#2a1a05;border-color:#e0a458}
 #kbdWrap{flex:1;display:flex;flex-direction:column;gap:4px;min-width:0}
@@ -76,14 +77,14 @@ small{color:var(--dim)}
 #vkeyBoard{width:100%;display:grid;background:#0c0e11;border:1px solid var(--ln);border-radius:10px;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;min-width:0}
 .vkRow{position:relative;border-bottom:1px solid #444}
 .vkRow:last-child{border-bottom:none}
-.vkKey{position:absolute;top:0;bottom:0;border-right:1px solid #888;cursor:pointer}
+.vkKey{position:absolute;top:0;bottom:0;border-right:1px solid #888;cursor:pointer;touch-action:none;-webkit-touch-callout:none}
 .vkKey.black{bottom:38%;border:1px solid #000;border-radius:0 0 5px 5px;z-index:2}
 .vkKey.hit{filter:brightness(1.55);box-shadow:inset 0 0 0 3px #fff}
 .vkKey .lb{position:absolute;left:4px;bottom:3px;font-size:12px;font-weight:700;color:#333;pointer-events:none}
 #vkeySide{flex:0 0 64px;display:flex;flex-direction:column;align-items:center;gap:4px}
 #vkeySide b{font-size:18px}
 #volVkey{writing-mode:vertical-lr;direction:rtl;flex:1;width:56px;min-height:0}
-#bShiftV{flex:0 0 96px;width:64px;border-radius:14px;border:2px solid var(--ln);font-size:16px;font-weight:700;padding:6px 2px;touch-action:none;user-select:none;-webkit-user-select:none}
+#bShiftV{flex:0 0 96px;width:64px;margin-bottom:14px;border-radius:14px;border:2px solid var(--ln);font-size:16px;font-weight:700;padding:6px 2px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #bShiftV small{display:block;font-size:11px;font-weight:600;margin-top:2px}
 #bShiftV.on{background:#e0a458;color:#2a1a05;border-color:#e0a458}
 #vkeySetBtn{font-weight:700;max-width:38vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -236,7 +237,8 @@ small{color:var(--dim)}
   <div class="r1"><span>音量スライダーの位置</span><button id="volSideL">左端</button><button id="volSideR">右端</button></div>
   <div class="r2"><span>SHIFTの方式</span><button id="shiftMomentary">押している間</button><button id="shiftToggle">スイッチ式</button><small>有効時はティンパニ単音⇄ロールが入れ替わります。押した瞬間に、鳴っているチャイム・ティンパニ単音が止まります</small></div>
   <div class="r2"><span>仮想鍵の横幅</span><input type="range" id="vkeyWidthR" min="50" max="100" step="0.1" value="100"><input type="number" id="vkeyWidth" min="50" max="100" step="0.1" value="100" style="width:76px"><span>%</span><small>鍵盤全体の横幅です（小数点第一位まで）</small></div>
-  <div class="r2"><span>仮想鍵の段数</span><button id="vkeyRowsAuto">自動</button><button id="vkeyRows2">2段</button><button id="vkeyRows3">3段</button><small>自動はマッピングの範囲から決まります</small></div>
+  <div class="r2"><span>仮想鍵の段数</span><button id="vkeyRowsAuto">自動</button><button id="vkeyRows1">1段</button><button id="vkeyRows2">2段</button><button id="vkeyRows3">3段</button><small>自動はマッピングの範囲から決まります</small></div>
+  <div class="r2"><span>仮想鍵の1行</span><button id="vkeyOctAuto">自動</button><button id="vkeyOct1">1オクターブ</button><button id="vkeyOct2">2オクターブ</button><small>自動は画面の短辺600px以上（タブレット級）で2オクターブ、それ以外は1オクターブです</small></div>
   <div class="r2"><span>一度に表示するセット数</span><input type="number" id="pageSize" min="2" max="12" value="6"><small>メイン画面では◀▶で切り替えます</small></div>
   <div class="r2"><span>チャイムの余韻（秒）</span><input type="number" id="chimeFade" min="0" max="20" step="0.5" value="6"><small>発音からこの秒数でフェードアウト（0で無効）</small></div>
   <div class="r2"><span>鍵盤帯の窓</span><span>開始</span><input type="number" id="winLo" min="0" max="127" value="36"><span class="nn" id="winLoN"></span><span>鍵数</span><input type="number" id="winCount" min="8" max="88" value="32"><small>メイン画面の「窓表示」で使う範囲です</small></div>
@@ -253,10 +255,19 @@ const TIMBRES={piano:'ピアノ風',organ:'オルガン',bell:'ベル',bass:'ベ
 
 /* ---------- 状態 ---------- */
 let cfg=JSON.parse(localStorage.getItem('midimap_cfg')||'null')||null;
-if(!cfg||!Array.isArray(cfg.maps))cfg={cent:0,vol:80,a4:440,maps:[{on:true,timbre:'piano',lo:0,hi:127,tr:0}]};
+const firstAccess=!cfg||!Array.isArray(cfg.maps);
+if(firstAccess)cfg={cent:0,vol:80,a4:440,maps:[{on:true,timbre:'piano',lo:0,hi:127,tr:0}]};
 if(!cfg.a4)cfg.a4=440;
 cfg.vel=cfg.vel||{floor:20,ceil:110,curve:100,layers:[true,true,true]};
-cfg.ui=Object.assign({volSide:'right',shiftMode:'momentary',kbdMode:'all',winLo:36,winCount:32,setCat:'map',pageSize:6,chimeFade:6,vkeyRows:0,vkeyWidth:100},cfg.ui||{});
+cfg.ui=Object.assign({volSide:'right',shiftMode:'momentary',kbdMode:'all',winLo:36,winCount:32,setCat:'map',pageSize:6,chimeFade:6,vkeyRows:0,vkeyWidth:100,vkeyOct:0,envInit:0},cfg.ui||{});
+/* 環境推定: 画面の短辺（CSS px）600以上をタブレット級とみなす */
+const isTabletLike=()=>Math.min(window.innerWidth,window.innerHeight)>=600;
+if(firstAccess&&!cfg.ui.envInit){
+  /* 初アクセス時だけ、環境に寄せた初期値を入れる（既存設定は上書きしない） */
+  if(isTabletLike()){cfg.ui.vkeyOct=2;cfg.ui.vkeyRows=2;cfg.ui.vkeyWidth=100}
+  else{cfg.ui.vkeyOct=1;cfg.ui.vkeyRows=0;cfg.ui.vkeyWidth=100}
+  cfg.ui.envInit=1;
+}
 let vkeyFixed=null; /* 仮想鍵の単一楽器固定（音色キー）。nullなら現在のセット */
 let sets=JSON.parse(localStorage.getItem('midimap_sets')||'{}');
 const saveCfg=()=>localStorage.setItem('midimap_cfg',JSON.stringify(cfg));
@@ -690,24 +701,28 @@ document.querySelectorAll('[data-nav]').forEach(b=>b.onclick=()=>showScreen(b.da
 
 /* ---------- 仮想鍵 ---------- */
 let vkeyLo=null;
+function vkeyOctPerRow(){return cfg.ui.vkeyOct?cfg.ui.vkeyOct:(isTabletLike()?2:1)}
 function vkeyLayout(){
   const on=cfg.maps.filter(m=>m.on);
   let lo=on.length?Math.min(...on.map(m=>m.lo)):48;
   let hi=on.length?Math.max(...on.map(m=>m.hi)):72;
+  const oct=vkeyOctPerRow(),per=oct*12;
   const spanOct=Math.floor(hi/12)-Math.floor(lo/12)+1;
-  const rows=cfg.ui.vkeyRows?cfg.ui.vkeyRows:Math.max(2,Math.min(3,spanOct));
+  const rows=cfg.ui.vkeyRows?cfg.ui.vkeyRows:Math.max(2,Math.min(3,Math.ceil(spanOct/oct)));
+  const total=rows*per;
   if(vkeyLo==null){
     vkeyLo=Math.floor(lo/12)*12;
-    /* 範囲が段数に収まるなら、はみ出さない位置へ寄せる */
-    if(hi-vkeyLo+1>rows*12)vkeyLo=Math.floor((hi-rows*12+1)/12)*12;
-    vkeyLo=Math.max(0,Math.min(127-rows*12+1,vkeyLo));
+    /* 範囲が表示枠に収まるなら、はみ出さない位置へ寄せる */
+    if(hi-vkeyLo+1>total)vkeyLo=Math.floor((hi-total+1)/12)*12;
+    vkeyLo=Math.max(0,Math.min(127-total+1,vkeyLo));
   }
-  return{rows,lo:vkeyLo,hi:Math.min(127,vkeyLo+rows*12-1)};
+  vkeyLo=Math.max(0,Math.min(127-total+1,vkeyLo));
+  return{rows,oct,per,lo:vkeyLo,hi:Math.min(127,vkeyLo+total-1)};
 }
 function renderVkey(){
   const board=$('#vkeyBoard');board.innerHTML='';
   for(const k in vkeyEls)delete vkeyEls[k];
-  const{rows,lo,hi}=vkeyLayout();
+  const{rows,oct,per,lo,hi}=vkeyLayout();
   board.style.gridTemplateRows='repeat('+rows+',1fr)';
   $('#vkeyRange').textContent=nName(lo)+' 〜 '+nName(hi);
   $('#vkeyBoard').style.width=(cfg.ui.vkeyWidth||100)+'%';
@@ -715,12 +730,11 @@ function renderVkey(){
   $('#vkeyOctDn').disabled=lo<=0;
   $('#vkeyOctUp').disabled=hi>=127;
   for(let r=rows-1;r>=0;r--){ /* 上の段ほど高い音 */
-    const rowLo=lo+r*12,row=document.createElement('div');row.className='vkRow';
-    const whites=[];for(let n=rowLo;n<rowLo+12&&n<=127;n++)if(!NN[n%12].includes('#'))whites.push(n);
-    const ww=100/7;
-    whites.forEach(n=>{
+    const rowLo=lo+r*per,row=document.createElement('div');row.className='vkRow';
+    const whites=[];for(let n=rowLo;n<rowLo+per&&n<=127;n++)if(!NN[n%12].includes('#'))whites.push(n);
+    const ww=100/(7*oct);
+    whites.forEach((n,wi)=>{
       const d=document.createElement('div');d.className='vkKey';d.dataset.n=n;
-      const wi=[0,2,4,5,7,9,11].indexOf(n%12);
       d.style.left=(wi*ww)+'%';d.style.width=ww+'%';
       const res=vkeyFixed?null:resolve(n);let t=vkeyFixed||(res?res.timbre:null);
       if(t&&shiftOn){if(t=='timpani')t='timpaniroll';else if(t=='timpaniroll')t='timpani'}
@@ -728,9 +742,9 @@ function renderVkey(){
       if(n%12==0)d.innerHTML='<span class="lb">'+nName(n)+'</span>';
       row.append(d);vkeyEls[n]=d;
     });
-    for(let n=rowLo;n<rowLo+12&&n<=127;n++){
+    for(let n=rowLo;n<rowLo+per&&n<=127;n++){
       if(!NN[n%12].includes('#'))continue;
-      const wi=[0,2,4,5,7,9,11].indexOf((n-1)%12);
+      const wi=whites.filter(w=>w<n).length-1;if(wi<0)continue;
       const d=document.createElement('div');d.className='vkKey black';d.dataset.n=n;
       d.style.left=((wi+0.68)*ww)+'%';d.style.width=(ww*0.64)+'%';
       const res=vkeyFixed?null:resolve(n);let t=vkeyFixed||(res?res.timbre:null);
@@ -741,17 +755,30 @@ function renderVkey(){
     board.append(row);
   }
 }
-(function(){const board=$('#vkeyBoard');const held=new Map();
+(function(){const board=$('#vkeyBoard');const held=new Map(); /* pointerId -> 現在の鍵（null=盤外） */
+  const stillHeld=(n,except)=>[...held].some(([id,v])=>id!==except&&v===n);
+  const release=(id,n)=>{if(n!=null&&!stillHeld(n,id))noteOff(n,'仮想鍵')};
   board.onpointerdown=e=>{const d=e.target.closest('[data-n]');if(!d)return;e.preventDefault();
     try{board.setPointerCapture(e.pointerId)}catch(_){}
     const n=+d.dataset.n;held.set(e.pointerId,n);
-    if(!AC)startAudio();noteOn(n,100,'仮想鍵');vkeyHit(n,true)};
-  const up=e=>{const n=held.get(e.pointerId);if(n==null)return;held.delete(e.pointerId);noteOff(n,'仮想鍵')};
+    if(!AC)startAudio();noteOn(n,100,'仮想鍵')};
+  board.onpointermove=e=>{ /* グリッサンド: 指下の鍵が変わったら音を移す */
+    if(!held.has(e.pointerId))return;
+    e.preventDefault();
+    const el=document.elementFromPoint(e.clientX,e.clientY);
+    const d=el&&board.contains(el)?el.closest('[data-n]'):null;
+    const n=d?+d.dataset.n:null,cur=held.get(e.pointerId);
+    if(n===cur)return;
+    held.set(e.pointerId,n);
+    release(e.pointerId,cur);
+    if(n!=null){if(!AC)startAudio();noteOn(n,100,'仮想鍵')}
+  };
+  const up=e=>{if(!held.has(e.pointerId))return;const n=held.get(e.pointerId);held.delete(e.pointerId);release(e.pointerId,n)};
   board.onpointerup=up;board.onpointercancel=up;
   board.oncontextmenu=e=>e.preventDefault();
 })();
 $('#vkeyOctDn').onclick=()=>{const{lo}=vkeyLayout();vkeyLo=Math.max(0,lo-12);renderVkey()};
-$('#vkeyOctUp').onclick=()=>{const{rows,lo}=vkeyLayout();vkeyLo=Math.min(127-rows*12+1,lo+12);renderVkey()};
+$('#vkeyOctUp').onclick=()=>{const{rows,per,lo}=vkeyLayout();vkeyLo=Math.min(127-rows*per+1,lo+12);renderVkey()};
 /* セット／楽器リスト */
 let vkeySheetTab='sets';
 const VKEY_INST_ORDER=['timpani','timpaniroll','chime','piano','organ','bell','bass','pad'];
@@ -800,8 +827,12 @@ function paintScreenCfg(){
   $('#vkeyWidth').value=(cfg.ui.vkeyWidth||100).toFixed(1);
   $('#vkeyWidthR').value=cfg.ui.vkeyWidth||100;
   $('#vkeyRowsAuto').classList.toggle('on',!cfg.ui.vkeyRows);
+  $('#vkeyRows1').classList.toggle('on',cfg.ui.vkeyRows==1);
   $('#vkeyRows2').classList.toggle('on',cfg.ui.vkeyRows==2);
   $('#vkeyRows3').classList.toggle('on',cfg.ui.vkeyRows==3);
+  $('#vkeyOctAuto').classList.toggle('on',!cfg.ui.vkeyOct);
+  $('#vkeyOct1').classList.toggle('on',cfg.ui.vkeyOct==1);
+  $('#vkeyOct2').classList.toggle('on',cfg.ui.vkeyOct==2);
   $('#shiftMomentary').classList.toggle('on',cfg.ui.shiftMode!='toggle');
   $('#shiftToggle').classList.toggle('on',cfg.ui.shiftMode=='toggle');
   $('#winLo').value=cfg.ui.winLo;$('#winLoN').textContent=nName(cfg.ui.winLo);
@@ -812,7 +843,8 @@ function setVkeyWidth(v){v=Math.round(Math.min(100,Math.max(50,v||100))*10)/10;
   if(!$('#vkeyScreen').hidden)renderVkey()}
 $('#vkeyWidth').onchange=e=>setVkeyWidth(parseFloat(e.target.value));
 $('#vkeyWidthR').oninput=e=>setVkeyWidth(parseFloat(e.target.value));
-[['vkeyRowsAuto',0],['vkeyRows2',2],['vkeyRows3',3]].forEach(([id,v])=>$('#'+id).onclick=()=>{cfg.ui.vkeyRows=v;saveCfg();paintScreenCfg()});
+[['vkeyRowsAuto',0],['vkeyRows1',1],['vkeyRows2',2],['vkeyRows3',3]].forEach(([id,v])=>$('#'+id).onclick=()=>{cfg.ui.vkeyRows=v;vkeyLo=null;saveCfg();paintScreenCfg();if(!$('#vkeyScreen').hidden)renderVkey()});
+[['vkeyOctAuto',0],['vkeyOct1',1],['vkeyOct2',2]].forEach(([id,v])=>$('#'+id).onclick=()=>{cfg.ui.vkeyOct=v;vkeyLo=null;saveCfg();paintScreenCfg();if(!$('#vkeyScreen').hidden)renderVkey()});
 $('#volSideL').onclick=()=>{cfg.ui.volSide='left';saveCfg();paintScreenCfg()};
 $('#volSideR').onclick=()=>{cfg.ui.volSide='right';saveCfg();paintScreenCfg()};
 $('#shiftMomentary').onclick=()=>{cfg.ui.shiftMode='momentary';saveCfg();paintScreenCfg();setShift(false)};
@@ -822,6 +854,7 @@ $('#chimeFade').onchange=e=>{cfg.ui.chimeFade=Math.min(20,Math.max(0,+e.target.v
 $('#pageSize').onchange=e=>{cfg.ui.pageSize=Math.min(12,Math.max(2,+e.target.value||6));saveCfg();paintScreenCfg();renderMainSets()};
 $('#winCount').onchange=e=>{cfg.ui.winCount=Math.min(88,Math.max(8,+e.target.value||32));saveCfg();paintScreenCfg();drawStrip()};
 
+if(firstAccess)saveCfg();
 renderMainSets();paintScreenCfg();paintShift();showCat(cfg.ui.setCat||'map');
 function paintFull(){document.querySelectorAll('.fullBtn').forEach(b=>b.textContent=document.fullscreenElement?'全画面を終了':'全画面')}
 document.addEventListener('fullscreenchange',paintFull);paintFull();
