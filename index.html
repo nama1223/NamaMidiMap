@@ -176,7 +176,7 @@ small{color:var(--dim)}
 <h2>画面・操作</h2>
 <div class="card">
   <div class="r1"><span>音量スライダーの位置</span><button id="volSideL">左端</button><button id="volSideR">右端</button></div>
-  <div class="r2"><span>SHIFTの方式</span><button id="shiftMomentary">押している間</button><button id="shiftToggle">スイッチ式</button><small>有効時はティンパニ単音⇄ロールが入れ替わります</small></div>
+  <div class="r2"><span>SHIFTの方式</span><button id="shiftMomentary">押している間</button><button id="shiftToggle">スイッチ式</button><small>有効時はティンパニ単音⇄ロールが入れ替わります。押した瞬間に、鳴っているチャイム・ティンパニ単音が止まります</small></div>
   <div class="r2"><span>一度に表示するセット数</span><input type="number" id="pageSize" min="2" max="12" value="6"><small>メイン画面では◀▶で切り替えます</small></div>
   <div class="r2"><span>チャイムの余韻（秒）</span><input type="number" id="chimeFade" min="0" max="20" step="0.5" value="6"><small>発音からこの秒数でフェードアウト（0で無効）</small></div>
   <div class="r2"><span>鍵盤帯の窓</span><span>開始</span><input type="number" id="winLo" min="0" max="127" value="36"><span class="nn" id="winLoN"></span><span>鍵数</span><input type="number" id="winCount" min="8" max="88" value="32"><small>メイン画面の「窓表示」で使う範囲です</small></div>
@@ -297,9 +297,11 @@ const voices=new Map();
 function voiceOn(key,outNote,timbre,vel){
   if(!AC)return;
   vel=Math.round(cfg.vel.floor+(cfg.vel.ceil-cfg.vel.floor)*Math.pow(vel/127,cfg.vel.curve/100));
+  let dampable=false;
   if(timbre=='timpani'||timbre=='timpaniroll'||timbre=='chime'){
     if(sampleVoiceOn(key,outNote,timbre,vel))return;
     loadSamples();
+    dampable=timbre!='timpaniroll'; /* 代用音でもSHIFT止音の対象にする（ロールは除く） */
     timbre='bell'; /* 読み込み前・失敗時はシンセで代用 */
   }
   voiceOff(key,true);
@@ -321,7 +323,7 @@ function voiceOn(key,outNote,timbre,vel){
   else{const o1=osc('triangle',F,.5),o2=osc('triangle',F,.5);o2.detune.value=7;o1.detune.value=-7;
     g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v*.8,t+.3);sus=1;rel=.4}
   oscs.forEach(o=>o.start(t));
-  voices.set(key,{oscs,g,sus,rel});
+  voices.set(key,{oscs,g,sus,rel,dampable});
 }
 function voiceOff(key,now){
   const vc=voices.get(key);if(!vc)return;
@@ -332,9 +334,11 @@ function voiceOff(key,now){
   try{
     if(vc.sample){
       vc.g.gain.cancelScheduledValues(t);
-      if(now){vc.g.gain.setTargetAtTime(0,t,.015);vc.src.stop(t+.08)}
+      if(now=='damper'){vc.g.gain.setTargetAtTime(0,t,.03);vc.src.stop(t+.16)} /* ダンパーはクリックを避けて少し緩やかに */
+      else if(now){vc.g.gain.setTargetAtTime(0,t,.015);vc.src.stop(t+.08)}
       else{vc.g.gain.setTargetAtTime(0,t,vc.rel/3);vc.src.stop(t+vc.rel+.15)}
     }
+    else if(now=='damper'){vc.g.gain.cancelScheduledValues(t);vc.g.gain.setTargetAtTime(0,t,.03);vc.oscs.forEach(o=>o.stop(t+.16))}
     else if(now){vc.g.gain.cancelScheduledValues(t);vc.g.gain.setTargetAtTime(0,t,.015);vc.oscs.forEach(o=>o.stop(t+.08))}
     else{vc.g.gain.cancelScheduledValues(t);vc.g.gain.setTargetAtTime(0,t,vc.rel/3);vc.oscs.forEach(o=>o.stop(t+vc.rel+.15))}
   }catch(e){}
@@ -592,12 +596,12 @@ function paintShift(){
   $('#shiftSt').textContent=shiftOn?'ON（ロール⇄単音）':'OFF';
   drawStrip();
 }
-function setShift(on){if(shiftOn==on)return;shiftOn=on;paintShift();
-  if(on){/* ダンパー: 鳴り続けている音を止める */
-    for(const [k,vc] of [...voices])if(vc.ring)voiceOff(k,true);
-  }}
+function setShift(on){if(shiftOn==on)return;shiftOn=on;paintShift()}
+function dampRinging(){/* ダンパー: SHIFTを押した瞬間に、鳴り続けている音を止める（ON/OFFどちらの押し方でも） */
+  for(const [k,vc] of [...voices])if(vc.ring||vc.dampable)voiceOff(k,'damper');
+}
 (function(){const b=$('#bShift');let pid=null;
-  b.onpointerdown=e=>{e.preventDefault();pid=e.pointerId;try{b.setPointerCapture(pid)}catch(_){}if(cfg.ui.shiftMode=='toggle')setShift(!shiftOn);else setShift(true)};
+  b.onpointerdown=e=>{e.preventDefault();pid=e.pointerId;try{b.setPointerCapture(pid)}catch(_){}dampRinging();if(cfg.ui.shiftMode=='toggle')setShift(!shiftOn);else setShift(true)};
   const off=e=>{if(e.pointerId!==pid)return;pid=null;if(cfg.ui.shiftMode!='toggle')setShift(false)};
   b.onpointerup=off;b.onpointercancel=off;
   b.oncontextmenu=e=>e.preventDefault();
